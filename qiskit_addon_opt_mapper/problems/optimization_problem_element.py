@@ -22,7 +22,7 @@ from .. import problems  # pylint: disable=unused-import, cyclic-import
 class OptimizationProblemElement:
     """Interface class for all objects that have a parent OptimizationProblem."""
 
-    def __init__(self, optimization_problem: "problems.OptimizationProblem") -> None:
+    def __init__(self, optimization_problem: "problems.BaseOptimizationProblem") -> None:
         """Initialize object with parent OptimizationProblem.
 
         Args:
@@ -32,15 +32,15 @@ class OptimizationProblemElement:
             TypeError: OptimizationProblem instance expected.
         """
         # pylint: disable=cyclic-import
-        from .optimization_problem import OptimizationProblem
+        from .base_optimization_problem import BaseOptimizationProblem
 
-        if not isinstance(optimization_problem, OptimizationProblem):
+        if not isinstance(optimization_problem, BaseOptimizationProblem):
             raise TypeError("OptimizationProblem instance expected")
 
         self._optimization_problem = optimization_problem
 
     @property
-    def optimization_problem(self) -> "problems.OptimizationProblem":
+    def optimization_problem(self) -> "problems.BaseOptimizationProblem":
         """Returns the parent OptimizationProblem.
 
         Returns:
@@ -49,7 +49,9 @@ class OptimizationProblemElement:
         return self._optimization_problem
 
     @optimization_problem.setter
-    def optimization_problem(self, optimization_problem: "problems.OptimizationProblem") -> None:
+    def optimization_problem(
+        self, optimization_problem: "problems.BaseOptimizationProblem"
+    ) -> None:
         """Sets the parent OptimizationProblem.
 
         Args:
@@ -59,9 +61,9 @@ class OptimizationProblemElement:
             TypeError: OptimizationProblem instance expected.
         """
         # pylint: disable=cyclic-import
-        from .optimization_problem import OptimizationProblem
+        from .base_optimization_problem import BaseOptimizationProblem
 
-        if not isinstance(optimization_problem, OptimizationProblem):
+        if not isinstance(optimization_problem, BaseOptimizationProblem):
             raise TypeError("OptimizationProblem instance expected")
 
         self._optimization_problem = optimization_problem

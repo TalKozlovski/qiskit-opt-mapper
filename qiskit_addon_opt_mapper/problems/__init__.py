@@ -42,8 +42,13 @@ Note:
    HigherOrderConstraint
    HigherOrderExpression
    OptimizationObjective
+   BaseOptimizationProblem
 """
 
+from .base_optimization_problem import (  # noqa: F401
+    BaseOptimizationProblem,
+    OptimizationProblemStatus,
+)
 from .constraint import Constraint
 from .higher_order_constraint import HigherOrderConstraint
 from .higher_order_expression import HigherOrderExpression
@@ -57,6 +62,7 @@ from .quadratic_expression import QuadraticExpression
 from .variable import Variable, VarType
 
 __all__ = [
+    "BaseOptimizationProblem",
     "Constraint",
     "HigherOrderConstraint",
     "HigherOrderExpression",
