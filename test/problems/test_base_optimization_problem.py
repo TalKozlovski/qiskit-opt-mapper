@@ -15,10 +15,11 @@ import numpy as np
 import pytest
 from qiskit_addon_opt_mapper import (
     INFINITY,
+    BaseOptimizationProblem,
     OptimizationError,
     OptimizationProblem,
 )
-from qiskit_addon_opt_mapper.problems import BaseOptimizationProblem, ObjSense, Variable, VarType
+from qiskit_addon_opt_mapper.problems import ObjSense, Variable, VarType
 
 # The tests keep the `cls` parameter so that further concrete subclasses can be added to the list.
 PROBLEM_CLASSES = [OptimizationProblem]
