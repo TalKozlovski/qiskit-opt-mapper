@@ -1045,8 +1045,9 @@ class BaseOptimizationProblem(ABC):
     ) -> HigherOrderConstraint:
         """Adds a higher-order constraint.
 
-        e.g. linear(x) + x^T Q x + sum_{k>=3}  sum_{|t|=k} C_k[t] * prod_{i in t} x[i] `sense` `rhs`
-        where `sense` is one of the ConstraintSense values (e.g., LE, <=) and `rhs` is a float.
+        e.g. ``linear(x) + x^T Q x + sum_{k>=3} sum_{|t|=k} C_k[t] * prod_{i in t} x[i]``
+        ``sense`` ``rhs``, where ``sense`` is one of the ConstraintSense values (e.g., LE, <=)
+        and ``rhs`` is a float.
         Supports both a single higher-order term (order+coeffs) and multiple via
         higher_orders={k: coeffs}.
 
