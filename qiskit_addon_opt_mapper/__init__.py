@@ -19,11 +19,13 @@ Optimization Add-on module (:mod:`qiskit_addon_opt_mapper`)
 
 from .exceptions import AlgorithmError, OptimizationError
 from .infinity import INFINITY
+from .problems.base_optimization_problem import BaseOptimizationProblem
 from .problems.optimization_problem import OptimizationProblem
 
 __all__ = [
     "INFINITY",
     "AlgorithmError",
+    "BaseOptimizationProblem",
     "OptimizationError",
     "OptimizationProblem",
 ]
