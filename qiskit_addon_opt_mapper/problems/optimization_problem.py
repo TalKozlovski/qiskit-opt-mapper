@@ -136,9 +136,8 @@ class OptimizationProblem(BaseOptimizationProblem):
         """
         yield self._objective
 
-    def _set_objective_from_parts(  # pylint: disable=too-many-positional-arguments
+    def _set_objective_from_parts(
         self,
-        name: str,
         constant: float,
         linear: ndarray | spmatrix | list[float] | dict[int | str, float],
         quadratic: (
@@ -150,7 +149,6 @@ class OptimizationProblem(BaseOptimizationProblem):
         """Replaces the single objective of this problem by one built from its parts.
 
         Args:
-            name: The name of the objective. Unused until objectives can be named.
             constant: The constant part of the objective function.
             linear: The coefficients for the linear part of the objective function.
             quadratic: The coefficients for the quadratic part of the objective function.
@@ -158,7 +156,6 @@ class OptimizationProblem(BaseOptimizationProblem):
                 as a dictionary of ``{order: coeffs}``.
             sense: The sense of the objective function.
         """
-        del name
         if sense == ObjSense.MINIMIZE:
             self.minimize(constant, linear, quadratic, higher_order)
         else:

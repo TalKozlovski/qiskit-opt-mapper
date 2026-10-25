@@ -516,7 +516,6 @@ def test_set_objective_from_parts(cls, sense):
     problem = cls()
     problem.binary_var("x")
     problem._set_objective_from_parts(
-        name="",
         constant=3.0,
         linear={"x": 2},
         quadratic={},
