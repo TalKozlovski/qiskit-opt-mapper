@@ -10,7 +10,7 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-"""Interface for all objects that have a parent optimization problem."""
+"""Interface for all objects that have a parent OptimizationProblem."""
 
 # We import `problems` module not `OptimizationProblem` class
 # to resolve the circular import issue of sphinx.
@@ -20,15 +20,15 @@ from .. import problems  # pylint: disable=unused-import, cyclic-import
 
 
 class OptimizationProblemElement:
-    """Interface class for all objects that have a parent optimization problem."""
+    """Interface class for all objects that have a parent OptimizationProblem."""
 
     def __init__(
         self, optimization_problem: "problems.base_optimization_problem.BaseOptimizationProblem"
     ) -> None:
-        """Initialize object with parent optimization problem.
+        """Initialize object with parent OptimizationProblem.
 
         Args:
-            optimization_problem: The parent optimization problem.
+            optimization_problem: The parent OptimizationProblem.
 
         Raises:
             TypeError: BaseOptimizationProblem instance expected.
@@ -43,10 +43,10 @@ class OptimizationProblemElement:
 
     @property
     def optimization_problem(self) -> "problems.base_optimization_problem.BaseOptimizationProblem":
-        """Returns the parent optimization problem.
+        """Returns the parent OptimizationProblem.
 
         Returns:
-            The parent optimization problem.
+            The parent OptimizationProblem.
         """
         return self._optimization_problem
 
@@ -54,10 +54,10 @@ class OptimizationProblemElement:
     def optimization_problem(
         self, optimization_problem: "problems.base_optimization_problem.BaseOptimizationProblem"
     ) -> None:
-        """Sets the parent optimization problem.
+        """Sets the parent OptimizationProblem.
 
         Args:
-            optimization_problem: The parent optimization problem.
+            optimization_problem: The parent OptimizationProblem.
 
         Raises:
             TypeError: BaseOptimizationProblem instance expected.
