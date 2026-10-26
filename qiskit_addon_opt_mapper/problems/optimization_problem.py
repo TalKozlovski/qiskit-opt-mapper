@@ -14,7 +14,6 @@
 """Optimization Problem."""
 
 import logging
-from collections.abc import Iterator
 
 from numpy import ndarray
 from qiskit.quantum_info import SparsePauliOp
@@ -30,7 +29,7 @@ from .base_optimization_problem import (  # noqa: F401
 from .constraint import Constraint, ConstraintSense  # noqa: F401
 from .higher_order_constraint import HigherOrderConstraint  # noqa: F401
 from .linear_constraint import LinearConstraint  # noqa: F401
-from .optimization_objective import ObjSense, OptimizationObjective
+from .optimization_objective import OptimizationObjective
 from .optimization_problem_element import OptimizationProblemElement  # noqa: F401
 from .quadratic_constraint import QuadraticConstraint  # noqa: F401
 from .variable import Variable, VarType  # noqa: F401
@@ -118,48 +117,6 @@ class OptimizationProblem(BaseOptimizationProblem):
     def _reset_objectives(self) -> None:
         """Resets the single objective of this problem to an empty one."""
         self._objective = OptimizationObjective(self)
-
-    @property
-    def is_multi_objective(self) -> bool:
-        """Whether this problem holds a collection of objectives or a single one.
-
-        Returns:
-            ``False``, since an ``OptimizationProblem`` always holds exactly one objective.
-        """
-        return False
-
-    def _iter_objectives(self) -> Iterator[OptimizationObjective]:
-        """Iterates over the objectives of this problem in objective order.
-
-        Returns:
-            An iterator yielding the single objective of this problem.
-        """
-        yield self._objective
-
-    def _set_objective_from_parts(
-        self,
-        constant: float,
-        linear: ndarray | spmatrix | list[float] | dict[int | str, float],
-        quadratic: (
-            ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
-        ),
-        higher_order: dict[int, CoeffLike],
-        sense: ObjSense,
-    ) -> None:
-        """Replaces the single objective of this problem by one built from its parts.
-
-        Args:
-            constant: The constant part of the objective function.
-            linear: The coefficients for the linear part of the objective function.
-            quadratic: The coefficients for the quadratic part of the objective function.
-            higher_order: The coefficients for the higher-order part of the objective function,
-                as a dictionary of ``{order: coeffs}``.
-            sense: The sense of the objective function.
-        """
-        if sense == ObjSense.MINIMIZE:
-            self.minimize(constant, linear, quadratic, higher_order)
-        else:
-            self.maximize(constant, linear, quadratic, higher_order)
 
     def _objectives_repr(self) -> str:
         """Renders the objective fragment of ``__repr__``.

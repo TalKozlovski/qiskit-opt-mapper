@@ -15,10 +15,10 @@
 import logging
 import warnings
 from abc import ABC, abstractmethod
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from enum import Enum
 from math import isclose
-from typing import TYPE_CHECKING, cast
+from typing import cast
 from warnings import warn
 
 import numpy as np
@@ -33,9 +33,6 @@ from .linear_constraint import LinearConstraint
 from .optimization_problem_element import OptimizationProblemElement
 from .quadratic_constraint import QuadraticConstraint
 from .variable import Variable, VarType
-
-if TYPE_CHECKING:  # pragma: no cover
-    from .optimization_objective import ObjSense, OptimizationObjective
 
 logger = logging.getLogger(__name__)
 
@@ -149,48 +146,6 @@ class BaseOptimizationProblem(ABC):
         """
         raise NotImplementedError()
 
-    @property
-    @abstractmethod
-    def is_multi_objective(self) -> bool:
-        """Whether this problem holds a collection of objectives or a single one.
-
-        Returns:
-            ``True`` if the problem is multi-objective, ``False`` otherwise.
-        """
-        raise NotImplementedError()
-
-    @abstractmethod
-    def _iter_objectives(self) -> "Iterator[OptimizationObjective]":
-        """Iterates over the objectives of this problem in objective order.
-
-        Returns:
-            An iterator over the objectives of this problem.
-        """
-        raise NotImplementedError()
-
-    @abstractmethod
-    def _set_objective_from_parts(
-        self,
-        constant: float,
-        linear: ndarray | spmatrix | list[float] | dict[int | str, float],
-        quadratic: (
-            ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
-        ),
-        higher_order: dict[int, CoeffLike],
-        sense: "ObjSense",
-    ) -> None:
-        """Adds or sets an objective built from its individual parts.
-
-        Args:
-            constant: The constant part of the objective function.
-            linear: The coefficients for the linear part of the objective function.
-            quadratic: The coefficients for the quadratic part of the objective function.
-            higher_order: The coefficients for the higher-order part of the objective function,
-                as a dictionary of ``{order: coeffs}``.
-            sense: The sense of the objective function.
-        """
-        raise NotImplementedError()
-
     @abstractmethod
     def _objectives_repr(self) -> str:
         """Renders the objective fragment of :meth:`__repr__`.
@@ -208,14 +163,6 @@ class BaseOptimizationProblem(ABC):
             A string describing the objective(s).
         """
         raise NotImplementedError()
-
-    def _new_empty(self) -> "BaseOptimizationProblem":
-        """Return an empty problem of the same concrete type, preserving the name.
-
-        Returns:
-            An empty problem of the same concrete type as this one.
-        """
-        return self.__class__(self._name)
 
     @property
     def name(self) -> str:
