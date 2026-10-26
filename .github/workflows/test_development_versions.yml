@@ -77,7 +77,7 @@ jobs:
           shopt -s nullglob
           notebooks=(docs/how_tos/*.ipynb examples/*.ipynb)
           for nb in "${notebooks[@]}"; do
-            if [[ "$nb" == *"03_validate_with_solvers"* ]] && ! python -c "import cplex" 2>/dev/null; then
+            if [[ "$nb" == *"03_validate_with_solvers"* || "$nb" == *"04_translate_docplex"* ]] && ! python -c "import cplex" 2>/dev/null; then
               echo "Skipping $nb because cplex is not installed."
               continue
             fi
