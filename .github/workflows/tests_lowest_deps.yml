@@ -41,7 +41,7 @@ jobs:
       run: uv sync --resolution lowest-direct
 
     - name: Run tests (no coverage)
-      run: uv run --no-sync --with pytest pytest -v --override-ini="addopts="
+      run: uv run --no-sync --with pytest --with ddt pytest -v --override-ini="addopts="
 
   run-notebooks-lowest:
     name: Run notebooks lowest direct dependencies (Python ${{ matrix.python-version }})
