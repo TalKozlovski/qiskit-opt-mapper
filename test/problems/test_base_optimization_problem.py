@@ -12,18 +12,40 @@
 """Tests specific to BaseOptimizationProblem (abstractness and hierarchy)."""
 
 import pytest
-from qiskit_addon_opt_mapper import BaseOptimizationProblem, OptimizationProblem
+from qiskit_addon_opt_mapper import OptimizationProblem
+from qiskit_addon_opt_mapper.problems import OptimizationProblemElement
+from qiskit_addon_opt_mapper.problems.base_optimization_problem import BaseOptimizationProblem
+
+
+class _MissingHooks(BaseOptimizationProblem):
+    """Subclass that implements none of the abstract objective hooks."""
+
+
+class _MissingStrHook(BaseOptimizationProblem):
+    """Subclass that implements all abstract objective hooks except ``_objectives_str``."""
+
+    def _reset_objectives(self) -> None:
+        pass
+
+    def _objectives_repr(self) -> str:
+        return ""
 
 
 def test_base_is_abstract():
     """BaseOptimizationProblem cannot be instantiated directly."""
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="abstract"):
         BaseOptimizationProblem("p")
+
+
+@pytest.mark.parametrize("subclass", [_MissingHooks, _MissingStrHook])
+def test_subclass_missing_hooks_is_abstract(subclass):
+    """A subclass that does not implement every objective hook cannot be instantiated."""
+    with pytest.raises(TypeError, match="abstract"):
+        subclass("p")
 
 
 def test_is_subclass_of_base():
     """OptimizationProblem is a subclass of BaseOptimizationProblem."""
-    assert isinstance(OptimizationProblem(), BaseOptimizationProblem)
     assert issubclass(OptimizationProblem, BaseOptimizationProblem)
 
 
@@ -33,3 +55,20 @@ def test_repr_of_empty_problem():
         repr(OptimizationProblem("p"))
         == "<OptimizationProblem: minimize 0, 0 variables, 0 constraints, 'p'>"
     )
+
+
+def test_element_accepts_optimization_problem_parent():
+    """An element can be created with, and re-parented to, an OptimizationProblem."""
+    element = OptimizationProblemElement(OptimizationProblem("p"))
+    new_parent = OptimizationProblem("q")
+    element.optimization_problem = new_parent
+    assert element.optimization_problem is new_parent
+
+
+def test_element_rejects_non_problem_parent():
+    """Elements reject parents that are not a BaseOptimizationProblem, in init and setter."""
+    with pytest.raises(TypeError, match="BaseOptimizationProblem instance expected"):
+        OptimizationProblemElement("not a problem")
+    element = OptimizationProblemElement(OptimizationProblem("p"))
+    with pytest.raises(TypeError, match="BaseOptimizationProblem instance expected"):
+        element.optimization_problem = "not a problem"
