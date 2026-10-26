@@ -56,6 +56,11 @@ class BaseOptimizationProblem(ABC):
 
     This representation supports inequality and equality constraints,
     as well as continuous, binary, integer, and spin variables.
+
+    Subclasses must implement three hooks: ``_reset_objectives`` (called by ``__init__`` and
+    ``clear``, before any subclass ``__init__`` code runs), ``_objectives_repr`` and
+    ``_objectives_str``. Objective state must be stored in instance attributes, because
+    ``_copy_from`` copies every attribute of the source problem.
     """
 
     Status = OptimizationProblemStatus
@@ -144,7 +149,6 @@ class BaseOptimizationProblem(ABC):
 
         It is called by :meth:`__init__` and by :meth:`clear`.
         """
-        raise NotImplementedError()
 
     @abstractmethod
     def _objectives_repr(self) -> str:
@@ -153,7 +157,6 @@ class BaseOptimizationProblem(ABC):
         Returns:
             A short, bounded string describing the objective(s).
         """
-        raise NotImplementedError()
 
     @abstractmethod
     def _objectives_str(self) -> str:
@@ -162,7 +165,6 @@ class BaseOptimizationProblem(ABC):
         Returns:
             A string describing the objective(s).
         """
-        raise NotImplementedError()
 
     @property
     def name(self) -> str:
@@ -990,9 +992,8 @@ class BaseOptimizationProblem(ABC):
     ) -> HigherOrderConstraint:
         """Adds a higher-order constraint.
 
-        e.g. ``linear(x) + x^T Q x + sum_{k>=3} sum_{|t|=k} C_k[t] * prod_{i in t} x[i]``
-        ``sense`` ``rhs``, where ``sense`` is one of the ConstraintSense values (e.g., LE, <=)
-        and ``rhs`` is a float.
+        e.g. linear(x) + x^T Q x + sum_{k>=3}  sum_{|t|=k} C_k[t] * prod_{i in t} x[i] `sense` `rhs`
+        where `sense` is one of the ConstraintSense values (e.g., LE, <=) and `rhs` is a float.
         Supports both a single higher-order term (order+coeffs) and multiple via
         higher_orders={k: coeffs}.
 
@@ -1137,40 +1138,6 @@ class BaseOptimizationProblem(ABC):
                         elem.optimization_problem = self
             setattr(self, attr, val)
 
-    def substitute_variables(
-        self,
-        constants: dict[str | int, float] | None = None,
-        variables: dict[str | int, tuple[str | int, float]] | None = None,
-    ) -> "BaseOptimizationProblem":
-        """Substitutes variables with constants or other variables.
-
-        Args:
-            constants: replace variable by constant
-                e.g., ``{'x': 2}`` means ``x`` is substituted with 2
-
-            variables: replace variables by weighted other variable
-                need to copy everything using name reference to make sure that indices are matched
-                correctly. The lower and upper bounds are updated accordingly.
-                e.g., ``{'x': ('y', 2)}`` means ``x`` is substituted with ``y * 2``
-
-
-        Returns:
-            An optimization problem by substituting variables with constants or other variables.
-            If the substitution is valid, ``OptimizationProblem.status`` is still
-            ``OptimizationProblem.Status.VALID``.
-            Otherwise, it gets ``OptimizationProblem.Status.INFEASIBLE``.
-
-        Raises:
-            OptimizationError: if the substitution is invalid as follows.
-
-                - Same variable is substituted multiple times.
-                - Coefficient of variable substitution is zero.
-        """
-        # pylint: disable=cyclic-import
-        from .substitute_variables import substitute_variables
-
-        return substitute_variables(self, constants, variables)  # type: ignore[arg-type]
-
     def get_feasibility_info(
         self, x: list[float] | np.ndarray
     ) -> tuple[bool, list[Variable], list[Constraint]]:
@@ -1241,26 +1208,6 @@ class BaseOptimizationProblem(ABC):
         feasible, _, _ = self.get_feasibility_info(x)
 
         return feasible
-
-    def prettyprint(self, wrap: int = 80) -> str:
-        """Returns a pretty printed string of this problem.
-
-        Args:
-            wrap: The text width to wrap the output strings. It is disabled by setting 0.
-                Note that some strings might exceed this value, for example, a long variable
-                name won't be wrapped. The default value is 80.
-
-
-        Returns:
-            A pretty printed string representing the problem.
-
-        Raises:
-            OptimizationError: if there is a non-printable name.
-        """
-        # pylint: disable=cyclic-import
-        from qiskit_addon_opt_mapper.translators.prettyprint import prettyprint
-
-        return prettyprint(self, wrap)  # type: ignore[arg-type]
 
     @staticmethod
     def _check_name(name: str, name_type: str) -> None:
