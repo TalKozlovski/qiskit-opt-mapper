@@ -32,24 +32,30 @@ jobs:
       - name: Upgrade pip
         run: |
           python -m pip install --upgrade pip
+      - name: Install Rust toolchain
+        run: |
+          if ! command -v cargo &> /dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+            echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          fi
       - name: Install tools from PyPI
         run: |
-          python -m pip install build extremal-python-dependencies~=0.0.5
+          python -m pip install build setuptools-rust extremal-python-dependencies~=0.0.5
       - name: Build Qiskit SDK development wheel
         run: |
-          git clone https://github.com/Qiskit/qiskit
+          git clone --depth 1 https://github.com/Qiskit/qiskit
           cd qiskit
           git rev-parse HEAD
           python -m build --wheel
       - name: Build qiskit-ibm-runtime development wheel
         run: |
-          git clone https://github.com/Qiskit/qiskit-ibm-runtime
+          git clone --depth 1 https://github.com/Qiskit/qiskit-ibm-runtime
           cd qiskit-ibm-runtime
           git rev-parse HEAD
           python -m build --wheel
       - name: Build qiskit-addon-utils development wheel
         run: |
-          git clone https://github.com/Qiskit/qiskit-addon-utils
+          git clone --depth 1 https://github.com/Qiskit/qiskit-addon-utils
           cd qiskit-addon-utils
           git rev-parse HEAD
           extremal-python-dependencies pin-dependencies --inplace qiskit
