@@ -1,0 +1,87 @@
+name: Tests (lowest dependencies)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Cancel in-progress runs when a new run is triggered
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-lowest:
+    name: Test lowest direct dependencies (Python ${{ matrix.python-version }})
+    runs-on: ibm-x86-64-small
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v5
+      with:
+        fetch-depth: 0  # Needed for setuptools_scm
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.0.1
+      with:
+        version: ">=0.12,<0.13"
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install package with lowest direct dependencies (no extras)
+      run: uv sync --resolution lowest-direct
+
+    - name: Run tests (no coverage)
+      run: uv run --no-sync --with pytest pytest -v --override-ini="addopts="
+
+  run-notebooks-lowest:
+    name: Run notebooks lowest direct dependencies (Python ${{ matrix.python-version }})
+    needs: test-lowest
+    runs-on: ibm-x86-64-small
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v5
+      with:
+        fetch-depth: 0  # Needed for setuptools_scm
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.0.1
+      with:
+        version: ">=0.12,<0.13"
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install package with lowest direct dependencies (examples extra)
+      run: uv sync --resolution lowest-direct --extra examples
+
+    - name: Run notebooks
+      run: |
+        shopt -s nullglob
+        notebooks=(docs/how_tos/*.ipynb examples/*.ipynb)
+
+        if [ ${#notebooks[@]} -eq 0 ]; then
+          echo "No notebooks found; skipping."
+          exit 0
+        fi
+
+        for nb in "${notebooks[@]}"; do
+          uv run --no-sync jupyter nbconvert --to notebook --execute "$nb"
+        done

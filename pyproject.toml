@@ -46,8 +46,13 @@ gurobi = ["gurobipy"]
 dynamic = [
     "qiskit-addon-opt-mapper[cplex,cvx,matplotlib,gurobi]",
 ]
+examples = [
+    "qiskit-addon-opt-mapper[notebook-dependencies,nbtest]",
+    "jupyter",
+    "nbconvert",
+]
 dev = [
-    "qiskit-addon-opt-mapper[test,doctest,nbtest,lint,docs]",
+    "qiskit-addon-opt-mapper[test,doctest,nbtest,lint,docs,examples]",
     "tox>=4.55.0",
 ]
 basetest = [
@@ -141,6 +146,7 @@ enable = [
 
 [tool.pytest.ini_options]
 testpaths = ["./qiskit_addon_opt_mapper/", "./test/"]
+addopts = "--cov=qiskit_addon_opt_mapper --cov-report=term-missing --cov-report=json"
 
 [tool.ruff]
 line-length = 100

@@ -10,10 +10,10 @@ jobs:
 
   github:
     name: github
-    runs-on: ubuntu-latest
+    runs-on: ibm-x86-64-small
     steps:
       - name: Checkout tag
-        uses: actions/checkout@v7
+        uses: actions/checkout@v5
         with:
           ref: ${{ github.ref_name }}
       - name: Publish release
@@ -26,7 +26,7 @@ jobs:
 
   pypi:
     name: pypi
-    runs-on: ubuntu-latest
+    runs-on: ibm-x86-64-small
     needs: github
     environment:
       name: pypi
@@ -35,7 +35,7 @@ jobs:
       id-token: write
     steps:
       - name: Checkout tag
-        uses: actions/checkout@v7
+        uses: actions/checkout@v5
         with:
           ref: ${{ github.ref_name }}
       - name: Install `build` tool

@@ -4,36 +4,37 @@ on:
   push:
     branches:
       - main
-      - 'stable/**'
   pull_request:
     branches:
       - main
-      - 'stable/**'
   schedule:
     - cron: '0 1 * * *'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
-    name: development version tests (${{ matrix.os }}, ${{ matrix.python-version }})
-    runs-on: ${{ matrix.os }}
+    name: development version tests (${{ matrix.python-version }})
+    runs-on: ibm-x86-64-small
     timeout-minutes: 30
     strategy:
-      max-parallel: 4
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        python-version: ['3.10', 3.13]
+        python-version: ["3.10", "3.13"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
       - name: Upgrade pip
         run: |
           python -m pip install --upgrade pip
-      - name: Install tools from pypi
+      - name: Install tools from PyPI
         run: |
-          python -m pip install tox build extremal-python-dependencies~=0.0.5
+          python -m pip install build extremal-python-dependencies~=0.0.5
       - name: Build Qiskit SDK development wheel
         run: |
           git clone https://github.com/Qiskit/qiskit
@@ -51,27 +52,24 @@ jobs:
           git clone https://github.com/Qiskit/qiskit-addon-utils
           cd qiskit-addon-utils
           git rev-parse HEAD
-          # Unpin qiskit<2
           extremal-python-dependencies pin-dependencies --inplace qiskit
           python -m build --wheel
-      - name: Pin development versions
-        shell: bash
-        run: >-
-          extremal-python-dependencies pin-dependencies --inplace
-          "qiskit @ file:$(echo qiskit/dist/*.whl)"
-          "qiskit-ibm-runtime @ file:$(echo qiskit-ibm-runtime/dist/*.whl)"
-          "qiskit-addon-utils @ file:$(echo qiskit-addon-utils/dist/*.whl)"
-      - name: Test using tox environment
+      - name: Pin development versions and install
         shell: bash
         run: |
-          tox -e py --parallel --parallel-no-spinner
-      - name: Run all notebook tests and doctest
-        if: matrix.python-version == '3.10' || matrix.python-version == '3.11'
-        shell: bash
+          extremal-python-dependencies pin-dependencies --inplace \
+            "qiskit @ file:$(echo qiskit/dist/*.whl)" \
+            "qiskit-ibm-runtime @ file:$(echo qiskit-ibm-runtime/dist/*.whl)" \
+            "qiskit-addon-utils @ file:$(echo qiskit-addon-utils/dist/*.whl)"
+          pip install -e ".[dev]"
+      - name: Run unit tests
         run: |
-          tox -e notebook,doctest
-      - name: Run notebook tests excluding CPLEX notebook
-        if: matrix.python-version != '3.10' && matrix.python-version != '3.11'
-        shell: bash
+          pytest -v
+      - name: Run notebooks and doctests
         run: |
-          tox -e notebook -- docs/how_tos/01_optimization_problem.ipynb docs/how_tos/02_converters_for_optimization_problems.ipynb
+          pytest --doctest-plus --doctest-only --no-cov
+          shopt -s nullglob
+          notebooks=(docs/how_tos/*.ipynb examples/*.ipynb)
+          for nb in "${notebooks[@]}"; do
+            jupyter nbconvert --to notebook --execute "$nb"
+          done

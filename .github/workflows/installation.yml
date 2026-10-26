@@ -1,0 +1,76 @@
+name: Installation
+
+on:
+  pull_request:
+    branches: [main]
+
+# Cancel in-progress runs when a new run is triggered
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pip-install:
+    name: Verify pip installation
+    runs-on: ibm-x86-64-small  # ibm-x86-64-small, ibm-x86-64-medium, ibm-x86-64-large
+    timeout-minutes: 5
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
+        cache: 'pip'
+
+    - name: Install package
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e .
+
+    - name: Verify installation
+      run: |
+        python -c "import qiskit_addon_opt_mapper; print('Package imported successfully')"
+        pip list | grep qiskit-addon-opt-mapper
+
+  uv-install:
+    name: Verify uv sync (${{ matrix.extra }})
+    runs-on: ibm-x86-64-small
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        extra: ["base", "dev", "examples", "all"]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v5
+
+    - name: Check for uv.lock
+      id: check_lockfile
+      run: echo "exists=$(test -f uv.lock && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+    - name: Install uv
+      if: steps.check_lockfile.outputs.exists == 'true'
+      uses: astral-sh/setup-uv@v10.0.1
+      with:
+        version: ">=0.12,<0.13"
+
+    - name: Verify uv sync installs cleanly
+      if: steps.check_lockfile.outputs.exists == 'true'
+      run: |
+        if [ "${{ matrix.extra }}" = "base" ]; then
+          uv sync --locked
+        elif [ "${{ matrix.extra }}" = "all" ]; then
+          uv sync --all-extras --locked
+        else
+          uv sync --extra ${{ matrix.extra }} --locked
+        fi
+
+    - name: Verify uv environment
+      if: steps.check_lockfile.outputs.exists == 'true'
+      run: uv run --no-sync python -c "import qiskit_addon_opt_mapper; print('Package imported successfully')"

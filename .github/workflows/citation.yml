@@ -14,10 +14,10 @@ on:
 
 jobs:
   build-preview:
-    runs-on: ubuntu-latest
+    runs-on: ibm-x86-64-small
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
       - name: Check for non-ASCII characters
         run: |
           # Fail immediately if there are any non-ASCII characters in
@@ -66,7 +66,7 @@ jobs:
           fi
       - name: Upload PDF
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: citation-preview.pdf
           path: citation-preview.pdf

@@ -1,4 +1,4 @@
-name: Sphinx
+name: Sphinx Documentation
 
 on:
   workflow_dispatch:
@@ -13,55 +13,55 @@ on:
       - main
       - 'stable/**'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: build docs
-    runs-on: ubuntu-latest
+    runs-on: ibm-x86-64-small
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.10'
+          python-version: '3.11'
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install tox
-          sudo apt-get update
-          sudo apt-get install -y pandoc
+          pip install -e ".[docs]"
       - name: Tell reno to name the upcoming release after the branch we are on
         shell: bash
         run: |
-          sed -i.bak -e '/unreleased_version_title:*/d' releasenotes/config.yaml
+          sed -i.bak -e '/unreleased_version_title:*/d' releasenotes/config.yaml || true
           echo unreleased_version_title: \"Upcoming release \(\`\`${GITHUB_REF_NAME}\`\`\)\" >> releasenotes/config.yaml
       - name: Build docs
         run: |
-          tox -e docs
+          sphinx-build -j auto -W -T --keep-going -b html docs/ docs/_build/html
       - name: Upload docs artifact for GitHub Pages
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@v3
         with:
           path: docs/_build/html
 
-      # Provide a nicely named artifact that extracts into an
-      # identically named subdirectory.
       - name: Prepare nice docs artifact for humans
         if: always()
         shell: bash
         run: |
-          mkdir artifact
+          mkdir -p artifact
           cp -a docs/_build/html artifact/qiskit-addon-opt-mapper-htmldocs
       - name: Upload nice docs artifact
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: qiskit-addon-opt-mapper-htmldocs
           path: ./artifact
 
   deploy:
     name: deploy docs
-    if: ${{ github.ref == 'refs/heads/stable/0.1' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     needs: build
     permissions:
       pages: write
@@ -69,8 +69,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ibm-x86-64-small
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v4
