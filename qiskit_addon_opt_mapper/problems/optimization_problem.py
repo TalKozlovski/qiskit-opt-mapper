@@ -19,19 +19,9 @@ from numpy import ndarray
 from qiskit.quantum_info import SparsePauliOp
 from scipy.sparse import spmatrix
 
-# The names below are imported for backward compatibility: they used to be bound at the module
-# level of this module and are imported from here by other modules of the package.
-from .base_optimization_problem import (  # noqa: F401
-    BaseOptimizationProblem,
-    CoeffLike,
-    OptimizationProblemStatus,
-)
-from .constraint import Constraint, ConstraintSense  # noqa: F401
-from .higher_order_constraint import HigherOrderConstraint  # noqa: F401
-from .linear_constraint import LinearConstraint  # noqa: F401
+from .base_optimization_problem import BaseOptimizationProblem, CoeffLike
+from .constraint import ConstraintSense  # noqa: F401
 from .optimization_objective import OptimizationObjective
-from .optimization_problem_element import OptimizationProblemElement  # noqa: F401
-from .quadratic_constraint import QuadraticConstraint  # noqa: F401
 from .variable import Variable, VarType  # noqa: F401
 
 logger = logging.getLogger(__name__)
