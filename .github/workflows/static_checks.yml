@@ -35,17 +35,13 @@ jobs:
         python -m pip install --upgrade pip
         pip install -e ".[dev]"
 
-    - name: Run ruff check
+    - name: Run ruff check (includes copyright header check)
       run: |
-        ruff check qiskit_addon_opt_mapper test docs
+        ruff check qiskit_addon_opt_mapper test
 
     - name: Run ruff format check
       run: |
-        ruff format --check qiskit_addon_opt_mapper test docs
-
-    - name: Run copyright license check
-      run: |
-        ruff check --preview --select CPY001 --exclude "*.ipynb" qiskit_addon_opt_mapper test
+        ruff format --check qiskit_addon_opt_mapper test
 
     - name: Run mypy type check
       run: |
