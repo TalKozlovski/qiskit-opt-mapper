@@ -1,0 +1,130 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Cancel in-progress runs when a new run is triggered
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test Python ${{ matrix.python-version }}
+    runs-on: ibm-x86-64-small
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v5
+      with:
+        fetch-depth: 0  # Needed for setuptools_scm and git diff
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+
+    - name: Install package with test dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e ".[dev]"
+
+    - name: Run tests with coverage
+      run: |
+        pytest -v
+
+    - name: Check per-file coverage for changed files (Python 3.11)
+      if: matrix.python-version == '3.11' && github.event_name == 'pull_request'
+      run: |
+        # Get Python files added or modified in this PR, pass via env var to the inline script
+        CHANGED=$(git diff --name-only --diff-filter=AM origin/${{ github.base_ref }}...HEAD -- '*.py')
+        echo "Changed Python files:"
+        echo "${CHANGED:-  (none)}"
+
+        python - <<EOF
+        import json, sys, tomllib
+
+        with open("pyproject.toml", "rb") as f:
+            config = tomllib.load(f)
+
+        threshold = config["tool"]["coverage"]["report"]["fail_under"]
+
+        changed = set("""${CHANGED}""".split())
+
+        if not changed:
+            print("No Python files changed — skipping per-file check.")
+            sys.exit(0)
+
+        with open("coverage.json") as f:
+            data = json.load(f)
+
+        # coverage.json keys are relative paths from the repo root
+        failed = []
+        for filename, file_data in data["files"].items():
+            if filename in changed:
+                pct = file_data["summary"]["percent_covered"]
+                if pct < threshold:
+                    failed.append((filename, pct))
+
+        if failed:
+            print(f"Changed files below {threshold}% coverage threshold:")
+            for filename, pct in sorted(failed):
+                print(f"  {filename}: {pct:.2f}%")
+            sys.exit(1)
+        else:
+            print(f"All changed files meet the {threshold}% coverage threshold.")
+        EOF
+
+  run-notebooks:
+    name: Run notebooks (${{ matrix.python-version }})
+    needs: test
+    runs-on: ibm-x86-64-small
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+
+    - name: Install package with examples dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e ".[examples]"
+
+    - name: Run notebooks
+      run: |
+        shopt -s nullglob
+        notebooks=(docs/how_tos/*.ipynb examples/*.ipynb)
+
+        if [ ${#notebooks[@]} -eq 0 ]; then
+          echo "No notebooks found; skipping."
+          exit 0
+        fi
+
+        for nb in "${notebooks[@]}"; do
+          if [[ "$nb" == *"03_validate_with_solvers"* || "$nb" == *"04_translate_docplex"* ]] && ! python -c "import cplex" 2>/dev/null; then
+            echo "Skipping $nb because cplex is not installed."
+            continue
+          fi
+          jupyter nbconvert --to notebook --execute "$nb"
+        done
