@@ -84,3 +84,114 @@ def test_objective_multiple_higher_orders_eval_and_grad(op3):
     )
     g = obj.evaluate_gradient(x)
     assert np.allclose(g, expected_grad)
+
+
+# ---------------------------------------------------------------------------
+# P2: objective name, ObjSense.convert, name= on minimize/maximize
+# ---------------------------------------------------------------------------
+
+
+def test_objective_default_name_is_empty(op3):
+    """Default name is the empty string (unnamed objective)."""
+    obj = OptimizationObjective(optimization_problem=op3, linear={0: 1.0}, sense=ObjSense.MINIMIZE)
+    assert obj.name == ""
+
+
+def test_objective_repr_str_unnamed_unchanged(op3):
+    """repr/str of an unnamed objective are byte-identical to the pre-P2 output."""
+    obj = OptimizationObjective(optimization_problem=op3, linear={0: 1.0}, sense=ObjSense.MINIMIZE)
+    assert repr(obj) == "<OptimizationObjective: minimize x0>"
+    assert str(obj) == "minimize x0"
+
+
+def test_objective_name_in_constructor(op3):
+    """A name passed to the constructor is stored and appears as ``'name'`` suffix."""
+    obj = OptimizationObjective(
+        optimization_problem=op3,
+        linear={0: 1.0},
+        sense=ObjSense.MINIMIZE,
+        name="cost",
+    )
+    assert obj.name == "cost"
+    assert repr(obj) == "<OptimizationObjective: minimize x0 'cost'>"
+    assert str(obj) == "minimize x0 'cost'"
+
+
+def test_objective_name_no_setter(op3):
+    """The name property has no setter: assignment raises AttributeError."""
+    obj = OptimizationObjective(
+        optimization_problem=op3, linear={0: 1.0}, sense=ObjSense.MINIMIZE, name="cost"
+    )
+    with pytest.raises(AttributeError):
+        obj.name = "other"  # type: ignore[misc]
+
+
+def test_obj_sense_convert_min_variants():
+    """ObjSense.convert maps all MINIMIZE spellings correctly."""
+    assert ObjSense.convert("min") is ObjSense.MINIMIZE
+    assert ObjSense.convert("MIN") is ObjSense.MINIMIZE
+    assert ObjSense.convert("Minimize") is ObjSense.MINIMIZE
+    assert ObjSense.convert("minimize") is ObjSense.MINIMIZE
+
+
+def test_obj_sense_convert_max_variants():
+    """ObjSense.convert maps all MAXIMIZE spellings correctly."""
+    assert ObjSense.convert("max") is ObjSense.MAXIMIZE
+    assert ObjSense.convert("MAXIMIZE") is ObjSense.MAXIMIZE
+    assert ObjSense.convert("Maximize") is ObjSense.MAXIMIZE
+    assert ObjSense.convert("maximize") is ObjSense.MAXIMIZE
+
+
+def test_obj_sense_convert_idempotent():
+    """ObjSense.convert is idempotent on ObjSense members."""
+    assert ObjSense.convert(ObjSense.MINIMIZE) is ObjSense.MINIMIZE
+    assert ObjSense.convert(ObjSense.MAXIMIZE) is ObjSense.MAXIMIZE
+
+
+def test_obj_sense_convert_invalid_uppercases_message():
+    """An invalid string raises OptimizationError with the *uppercased* input in the message."""
+    from qiskit_addon_opt_mapper.exceptions import OptimizationError
+
+    with pytest.raises(OptimizationError, match="MINIMUM"):
+        ObjSense.convert("Minimum")
+
+
+def test_obj_sense_convert_via_sense_alias():
+    """OptimizationObjective.Sense.convert is reachable, mirroring Constraint.Sense.convert."""
+    assert OptimizationObjective.Sense.convert("max") is ObjSense.MAXIMIZE
+
+
+def test_import_module_does_not_raise():
+    """Importing the module must not raise (guards the quoted annotation on ObjSense.convert)."""
+    import importlib
+
+    import qiskit_addon_opt_mapper.problems.optimization_objective as mod
+
+    importlib.reload(mod)
+
+
+def test_minimize_name_parameter():
+    """minimize(name=...) sets the name and it surfaces in repr/str of the problem."""
+    p = OptimizationProblem()
+    p.binary_var("x")
+    p.minimize(linear={"x": 1}, name="cost")
+    assert p.objective.name == "cost"
+    assert "minimize x 'cost'" in repr(p)
+    assert "minimize x 'cost'" in str(p)
+
+
+def test_maximize_name_parameter():
+    """maximize(name=...) sets the name and it surfaces in repr/str of the problem."""
+    p = OptimizationProblem()
+    p.binary_var("x")
+    p.maximize(linear={"x": 1}, name="profit")
+    assert p.objective.name == "profit"
+    assert "maximize x 'profit'" in repr(p)
+    assert "maximize x 'profit'" in str(p)
+
+
+def test_minimize_positional_args_unchanged(op3):
+    """Positional-argument call sites (converter style) are unaffected by the new name= param."""
+    op3.minimize(0.0, {0: 1.0}, {}, None)
+    assert op3.objective.name == ""
+    assert str(op3.objective) == "minimize x0"
