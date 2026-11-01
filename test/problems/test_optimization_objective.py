@@ -14,15 +14,12 @@ import math
 
 import numpy as np
 import pytest
-
-# --- adjust imports to your package layout ---
+from qiskit_addon_opt_mapper import OptimizationError
 from qiskit_addon_opt_mapper.problems import (
     ObjSense,
     OptimizationObjective,
     OptimizationProblem,
 )
-
-# ---------------------------------------------
 
 
 @pytest.fixture
@@ -32,6 +29,12 @@ def op3():
     op.integer_var(-10.0, 10.0, "x1")
     op.integer_var(-10.0, 10.0, "x2")
     return op
+
+
+@pytest.fixture
+def obj(op3):
+    """Unnamed objective on op3 with a single linear term."""
+    return OptimizationObjective(optimization_problem=op3, linear={0: 1.0}, sense=ObjSense.MINIMIZE)
 
 
 def test_objective_multiple_higher_orders_eval_and_grad(op3):
@@ -86,44 +89,34 @@ def test_objective_multiple_higher_orders_eval_and_grad(op3):
     assert np.allclose(g, expected_grad)
 
 
-# ---------------------------------------------------------------------------
-# P2: objective name, ObjSense.convert, name= on minimize/maximize
-# ---------------------------------------------------------------------------
-
-
-def test_objective_default_name_is_empty(op3):
+def test_objective_default_name_is_empty(obj):
     """Default name is the empty string (unnamed objective)."""
-    obj = OptimizationObjective(optimization_problem=op3, linear={0: 1.0}, sense=ObjSense.MINIMIZE)
     assert obj.name == ""
 
 
-def test_objective_repr_str_unnamed_unchanged(op3):
+def test_objective_repr_str_unnamed_unchanged(obj):
     """repr/str of an unnamed objective are byte-identical to the pre-P2 output."""
-    obj = OptimizationObjective(optimization_problem=op3, linear={0: 1.0}, sense=ObjSense.MINIMIZE)
     assert repr(obj) == "<OptimizationObjective: minimize x0>"
     assert str(obj) == "minimize x0"
 
 
 def test_objective_name_in_constructor(op3):
     """A name passed to the constructor is stored and appears as ``'name'`` suffix."""
-    obj = OptimizationObjective(
-        optimization_problem=op3,
-        linear={0: 1.0},
-        sense=ObjSense.MINIMIZE,
-        name="cost",
+    named = OptimizationObjective(
+        optimization_problem=op3, linear={0: 1.0}, sense=ObjSense.MINIMIZE, name="cost"
     )
-    assert obj.name == "cost"
-    assert repr(obj) == "<OptimizationObjective: minimize x0 'cost'>"
-    assert str(obj) == "minimize x0 'cost'"
+    assert named.name == "cost"
+    assert repr(named) == "<OptimizationObjective: minimize x0 'cost'>"
+    assert str(named) == "minimize x0 'cost'"
 
 
 def test_objective_name_no_setter(op3):
     """The name property has no setter: assignment raises AttributeError."""
-    obj = OptimizationObjective(
+    named = OptimizationObjective(
         optimization_problem=op3, linear={0: 1.0}, sense=ObjSense.MINIMIZE, name="cost"
     )
     with pytest.raises(AttributeError):
-        obj.name = "other"  # type: ignore[misc]
+        named.name = "other"  # type: ignore[misc]
 
 
 def test_obj_sense_convert_min_variants():
@@ -150,16 +143,12 @@ def test_obj_sense_convert_idempotent():
 
 def test_obj_sense_convert_invalid_uppercases_message():
     """An invalid string raises OptimizationError with the *uppercased* input in the message."""
-    from qiskit_addon_opt_mapper.exceptions import OptimizationError
-
     with pytest.raises(OptimizationError, match="MINIMUM"):
         ObjSense.convert("Minimum")
 
 
 def test_obj_sense_convert_non_string_raises():
     """A non-string, non-ObjSense argument raises OptimizationError (not AttributeError)."""
-    from qiskit_addon_opt_mapper.exceptions import OptimizationError
-
     with pytest.raises(OptimizationError):
         ObjSense.convert(42)  # type: ignore[arg-type]
 
