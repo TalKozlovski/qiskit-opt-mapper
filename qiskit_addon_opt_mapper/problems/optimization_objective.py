@@ -48,6 +48,8 @@ class ObjSense(Enum):
         """
         if isinstance(sense, ObjSense):
             return sense
+        if not isinstance(sense, str):
+            raise OptimizationError(f"Invalid sense: {sense!r}")
         sense = sense.upper()
         if sense not in ["MIN", "MINIMIZE", "MAX", "MAXIMIZE"]:
             raise OptimizationError(f"Invalid sense: {sense}")
@@ -272,14 +274,14 @@ class OptimizationObjective(OptimizationProblemElement):
             g = g + expr.evaluate_gradient(x)
         return cast(ndarray, g)
 
-    def _to_str(self, truncate: int = 0) -> str:
-        """Render as ``"<sense> <expression>"``, with a trailing ``'<name>'`` if named.
+    def render(self, truncate: int = 0) -> str:
+        """Render the objective as ``"<sense> <expression>"``, with a trailing ``'<name>'`` if named.
 
         Args:
             truncate: Passed through to :func:`expr2str`; ``0`` disables truncation.
 
         Returns:
-            The rendered objective.
+            The rendered objective string, e.g. ``"minimize x"`` or ``"minimize x 'cost'"``.
         """
         from ..translators.prettyprint import expr2str  # pylint: disable=cyclic-import
 
@@ -294,8 +296,8 @@ class OptimizationObjective(OptimizationProblemElement):
         # pylint: disable=cyclic-import
         from ..translators.prettyprint import DEFAULT_TRUNCATE
 
-        return f"<{self.__class__.__name__}: {self._to_str(DEFAULT_TRUNCATE)}>"
+        return f"<{self.__class__.__name__}: {self.render(DEFAULT_TRUNCATE)}>"
 
     def __str__(self):
         """Str. for OptimizationObjective."""
-        return self._to_str()
+        return self.render()

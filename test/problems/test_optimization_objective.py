@@ -156,6 +156,14 @@ def test_obj_sense_convert_invalid_uppercases_message():
         ObjSense.convert("Minimum")
 
 
+def test_obj_sense_convert_non_string_raises():
+    """A non-string, non-ObjSense argument raises OptimizationError (not AttributeError)."""
+    from qiskit_addon_opt_mapper.exceptions import OptimizationError
+
+    with pytest.raises(OptimizationError):
+        ObjSense.convert(42)  # type: ignore[arg-type]
+
+
 def test_obj_sense_convert_via_sense_alias():
     """OptimizationObjective.Sense.convert is reachable, mirroring Constraint.Sense.convert."""
     assert OptimizationObjective.Sense.convert("max") is ObjSense.MAXIMIZE
@@ -195,3 +203,12 @@ def test_minimize_positional_args_unchanged(op3):
     op3.minimize(0.0, {0: 1.0}, {}, None)
     assert op3.objective.name == ""
     assert str(op3.objective) == "minimize x0"
+
+
+def test_render_public_method(op3):
+    """render() is public and produces the same output as str() for unnamed and named objectives."""
+    op3.minimize(linear={0: 1.0})
+    assert op3.objective.render() == str(op3.objective)
+
+    op3.minimize(linear={0: 1.0}, name="cost")
+    assert op3.objective.render() == "minimize x0 'cost'"

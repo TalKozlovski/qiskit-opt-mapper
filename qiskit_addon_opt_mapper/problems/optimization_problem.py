@@ -199,7 +199,7 @@ class OptimizationProblem(BaseOptimizationProblem):
         # pylint: disable=cyclic-import
         from ..translators.prettyprint import DEFAULT_TRUNCATE
 
-        return self._objective._to_str(DEFAULT_TRUNCATE)
+        return self._objective.render(DEFAULT_TRUNCATE)
 
     def _objectives_str(self) -> str:
         """Renders the objective fragment of ``__str__``.
@@ -207,4 +207,4 @@ class OptimizationProblem(BaseOptimizationProblem):
         Returns:
             The rendering of the single objective.
         """
-        return self._objective._to_str()
+        return self._objective.render()
