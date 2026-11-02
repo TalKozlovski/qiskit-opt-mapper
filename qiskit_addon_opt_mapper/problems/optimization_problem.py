@@ -70,6 +70,8 @@ class OptimizationProblem(BaseOptimizationProblem):
             name: The name of the objective function. The default empty string leaves the
                 objective unnamed.
         """
+        if name:
+            self._check_name(name, "Objective")
         self._objective = OptimizationObjective(
             self,
             constant=constant,
@@ -101,6 +103,8 @@ class OptimizationProblem(BaseOptimizationProblem):
             name: The name of the objective function. The default empty string leaves the
                 objective unnamed.
         """
+        if name:
+            self._check_name(name, "Objective")
         self._objective = OptimizationObjective(
             self,
             constant=constant,

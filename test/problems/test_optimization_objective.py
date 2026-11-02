@@ -201,3 +201,13 @@ def test_render_public_method(op3):
 
     op3.minimize(linear={0: 1.0}, name="cost")
     assert op3.objective.render() == "minimize x0 'cost'"
+
+
+def test_non_printable_name_warns():
+    """minimize/maximize emit a UserWarning for non-printable objective names."""
+    p = OptimizationProblem()
+    p.binary_var("x")
+    with pytest.warns(UserWarning, match="Objective name is not printable"):
+        p.minimize(linear={"x": 1}, name="bad\nname")
+    with pytest.warns(UserWarning, match="Objective name is not printable"):
+        p.maximize(linear={"x": 1}, name="bad\nname")
