@@ -183,3 +183,39 @@ def test_all_converters_are_registered_for_name_propagation():
     }
     unregistered = concrete_public - all_registered
     assert not unregistered, f"New converter(s) missing name propagation tests: {unregistered}"
+
+
+def test_binary_to_spin_mixed_variables_and_interpret():
+    """Verify BinaryToSpin converts and interprets mixed variable types while preserving name."""
+    p = OptimizationProblem()
+    p.binary_var("b")
+    p.integer_var(0, 5, "i")
+    p.continuous_var(0.0, 1.0, "c")
+    p.spin_var("s")
+    p.minimize(linear={"b": 1, "i": 2, "c": 3, "s": 4}, name="cost")
+
+    conv = BinaryToSpin()
+    p_spin = conv.convert(p)
+    assert p_spin.objective.name == "cost"
+    sol_spin = [1.0, 2.0, 0.5, -1.0]
+    interpreted = conv.interpret(sol_spin)
+    assert len(interpreted) == 4
+    assert interpreted[0] == 0.0  # (1 - 1)/2
+
+
+def test_spin_to_binary_mixed_variables_and_interpret():
+    """Verify SpinToBinary converts and interprets mixed variable types while preserving name."""
+    p = OptimizationProblem()
+    p.spin_var("s")
+    p.binary_var("b")
+    p.integer_var(0, 5, "i")
+    p.continuous_var(0.0, 1.0, "c")
+    p.minimize(linear={"s": 1, "b": 2, "i": 3, "c": 4}, name="cost")
+
+    conv = SpinToBinary()
+    p_bin = conv.convert(p)
+    assert p_bin.objective.name == "cost"
+    sol_bin = [0.0, 1.0, 2.0, 0.5]
+    interpreted = conv.interpret(sol_bin)
+    assert len(interpreted) == 4
+    assert interpreted[0] == 1.0  # 1 - 2*0
