@@ -118,7 +118,6 @@ class TestFlipProblemSense(OptimizationTestCase):
         self.assertAlmostEqual(fval_max, -8)
         self.assertAlmostEqual(op.objective.evaluate(x), -fval_max)
 
-
     def test_scalar_multiply_preserves_sparse_type(self):
         """Regression test for the `(-1) * coefficients` reassignment in `_FlipProblemSense`.
 
