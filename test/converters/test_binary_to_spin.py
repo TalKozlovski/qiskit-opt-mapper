@@ -115,6 +115,22 @@ class TestBinaryToSpinConverter(OptimizationTestCase):
             {("x0@spin", "x1@spin", "x2@spin"): -0.125},
         )
 
+    def test_binary_to_spin_interpret_and_mixed_vars(self):
+        """Test binary to spin with mixed variable types and solution interpretation."""
+        op = OptimizationProblem()
+        op.binary_var("b")
+        op.integer_var(0, 5, "i")
+        op.continuous_var(0.0, 1.0, "c")
+        op.spin_var("s")
+        op.minimize(linear={"b": 1, "i": 2, "c": 3, "s": 4})
+        conv = BinaryToSpin()
+        op2 = conv.convert(op)
+        self.assertEqual(op2.get_num_vars(), 4)
+        sol_spin = [1.0, 2.0, 0.5, -1.0]
+        orig_sol = conv.interpret(sol_spin)
+        self.assertEqual(len(orig_sol), 4)
+        self.assertEqual(orig_sol[0], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
