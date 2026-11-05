@@ -95,3 +95,19 @@ class TestSpinToBinaryConverter(OptimizationTestCase):
             c2.higher_order[3].to_dict(use_name=True),
             {("x0@bin", "x1@bin", "x2@bin"): 1},
         )
+
+    def test_spin_to_binary_interpret_and_mixed_vars(self):
+        """Test spin to binary with mixed variable types and solution interpretation."""
+        op = OptimizationProblem()
+        op.spin_var("s")
+        op.binary_var("b")
+        op.integer_var(0, 5, "i")
+        op.continuous_var(0.0, 1.0, "c")
+        op.minimize(linear={"s": 1, "b": 2, "i": 3, "c": 4})
+        conv = SpinToBinary()
+        op2 = conv.convert(op)
+        self.assertEqual(op2.get_num_vars(), 4)
+        sol_bin = [0.0, 1.0, 2.0, 0.5]
+        orig_sol = conv.interpret(sol_bin)
+        self.assertEqual(len(orig_sol), 4)
+        self.assertEqual(orig_sol[0], 1.0)
