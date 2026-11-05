@@ -13,11 +13,13 @@
 """Test to_ising"""
 
 import numpy as np
+import pytest
 from qiskit.quantum_info import SparsePauliOp
 from qiskit_addon_opt_mapper import OptimizationError, OptimizationProblem
 from qiskit_addon_opt_mapper.converters import EqualityToPenalty
 from qiskit_addon_opt_mapper.problems import Constraint
 from qiskit_addon_opt_mapper.translators import to_ising
+from qiskit_addon_opt_mapper.translators.ising import _objective_to_ising
 
 from ..optimization_test_case import OptimizationTestCase
 
@@ -239,3 +241,58 @@ class TestIsingTranslator(OptimizationTestCase):
             )
             np.testing.assert_allclose(op.to_matrix(), op_ref.to_matrix())
             self.assertAlmostEqual(offset, 0.1875)
+
+
+@pytest.mark.parametrize("sense", ["minimize", "maximize"])
+def test_to_ising_ignores_objective_name(sense):
+    """Naming the objective does not change the Hamiltonian or the offset."""
+    problems = []
+    for name in ("", "f0"):
+        problem = OptimizationProblem("p")
+        problem.binary_var("x")
+        problem.binary_var("y")
+        getattr(problem, sense)(constant=2, linear={"x": 1}, quadratic={("x", "y"): 1}, name=name)
+        problems.append(problem)
+    unnamed_op, unnamed_offset = problems[0].to_ising()
+    named_op, named_offset = problems[1].to_ising()
+    assert named_op == unnamed_op
+    assert named_offset == unnamed_offset
+
+
+@pytest.mark.parametrize("sense", ["minimize", "maximize"])
+def test_objective_to_ising_matches_to_ising(sense):
+    """``_objective_to_ising`` on the problem objective equals ``to_ising``."""
+    problem = OptimizationProblem("p")
+    problem.binary_var("x")
+    problem.binary_var("y")
+    getattr(problem, sense)(constant=2, linear={"x": 1}, quadratic={("x", "y"): 1}, name="f0")
+    op, offset = _objective_to_ising(problem, problem.objective)
+    ref_op, ref_offset = to_ising(problem)
+    assert op == ref_op
+    assert offset == ref_offset
+
+
+def test_objective_to_ising_uses_given_objective_sense():
+    """The sign of the Hamiltonian follows the sense of the objective that is passed in."""
+    minimized = OptimizationProblem("p")
+    minimized.binary_var("x")
+    minimized.minimize(linear={"x": 1}, name="f0")
+    maximized = OptimizationProblem("p")
+    maximized.binary_var("x")
+    maximized.maximize(linear={"x": 1}, name="f0")
+
+    min_op, min_offset = _objective_to_ising(minimized, minimized.objective)
+    max_op, max_offset = _objective_to_ising(minimized, maximized.objective)
+
+    assert max_op == -min_op
+    assert max_offset == -min_offset
+
+
+def test_objective_to_ising_rejects_constraints():
+    """The constraint check of ``to_ising`` is applied by ``_objective_to_ising``."""
+    problem = OptimizationProblem("p")
+    problem.binary_var("x")
+    problem.minimize(linear={"x": 1}, name="f0")
+    problem.linear_constraint({"x": 1}, "==", 1)
+    with pytest.raises(OptimizationError):
+        _objective_to_ising(problem, problem.objective)

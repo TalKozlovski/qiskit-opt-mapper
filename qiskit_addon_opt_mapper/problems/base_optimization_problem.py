@@ -30,6 +30,7 @@ from ..infinity import INFINITY
 from .constraint import Constraint, ConstraintSense
 from .higher_order_constraint import HigherOrderConstraint
 from .linear_constraint import LinearConstraint
+from .optimization_objective import ObjSense
 from .optimization_problem_element import OptimizationProblemElement
 from .quadratic_constraint import QuadraticConstraint
 from .variable import Variable, VarType
@@ -57,10 +58,10 @@ class BaseOptimizationProblem(ABC):
     This representation supports inequality and equality constraints,
     as well as continuous, binary, integer, and spin variables.
 
-    Subclasses must implement three hooks: ``_reset_objectives`` (called by ``__init__`` and
-    ``clear``, before any subclass ``__init__`` code runs), ``_objectives_repr`` and
-    ``_objectives_str``. Objective state must be stored in instance attributes, because
-    ``_copy_from`` copies every attribute of the source problem.
+    Subclasses must implement four hooks: ``_reset_objectives`` (called by ``__init__`` and
+    ``clear``, before any subclass ``__init__`` code runs), ``_objectives_repr``,
+    ``_objectives_str`` and ``_set_objective_from_parts``. Objective state must be stored in
+    instance attributes, because ``_copy_from`` copies every attribute of the source problem.
     """
 
     Status = OptimizationProblemStatus
@@ -165,6 +166,35 @@ class BaseOptimizationProblem(ABC):
         Returns:
             A string describing the objective(s).
         """
+
+    @abstractmethod
+    def _set_objective_from_parts(  # pylint: disable=too-many-positional-arguments
+        self,
+        sense: ObjSense,
+        constant: float,
+        linear: CoeffLike,
+        quadratic: CoeffLike,
+        higher_order: CoeffLike,
+        name: str = "",
+    ) -> None:
+        """Sets the objective of this problem from its already-assembled parts.
+
+        Args:
+            sense: The sense of the objective.
+            constant: The constant part of the objective function.
+            linear: The coefficients of the linear part.
+            quadratic: The coefficients of the quadratic part.
+            higher_order: The coefficients of the higher-order part.
+            name: The name of the objective. The default empty string leaves it unnamed.
+        """
+
+    def _new_empty(self) -> "BaseOptimizationProblem":
+        """Creates an empty problem of the same class with the same name.
+
+        Returns:
+            A new problem without variables, constraints and objectives.
+        """
+        return type(self)(name=self.name)
 
     @property
     def name(self) -> str:

@@ -25,7 +25,7 @@ from .base_optimization_problem import (  # noqa: F401
     OptimizationProblemStatus,
 )
 from .constraint import ConstraintSense  # noqa: F401
-from .optimization_objective import OptimizationObjective
+from .optimization_objective import ObjSense, OptimizationObjective
 from .variable import Variable, VarType  # noqa: F401
 
 logger = logging.getLogger(__name__)
@@ -212,3 +212,31 @@ class OptimizationProblem(BaseOptimizationProblem):
             The rendering of the single objective.
         """
         return self._objective.render()
+
+    def _set_objective_from_parts(  # pylint: disable=too-many-positional-arguments
+        self,
+        sense: ObjSense,
+        constant: float,
+        linear: CoeffLike,
+        quadratic: CoeffLike,
+        higher_order: CoeffLike,
+        name: str = "",
+    ) -> None:
+        """Sets the single objective from its already-assembled parts.
+
+        Args:
+            sense: The sense of the objective.
+            constant: The constant part of the objective function.
+            linear: The coefficients of the linear part.
+            quadratic: The coefficients of the quadratic part.
+            higher_order: The coefficients of the higher-order part.
+            name: The name of the objective. The default empty string leaves it unnamed.
+        """
+        setter = self.minimize if sense == ObjSense.MINIMIZE else self.maximize
+        setter(
+            constant=constant,
+            linear=linear,  # type: ignore[arg-type]
+            quadratic=quadratic,  # type: ignore[arg-type]
+            higher_order=higher_order,
+            name=name,
+        )
