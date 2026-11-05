@@ -202,7 +202,7 @@ class LinearExpression(OptimizationProblemElement):
             items = ((k, float(v)) for k, v in self._coefficients.items())
         else:
             coo = self._coefficients.tocoo()
-            items = ((int(k), float(v)) for k, v in zip(coo.coords[0], coo.data))
+            items = ((int(k), float(v)) for k, v in zip(coo.coords[0], coo.data, strict=True))
 
         if use_name:
             return {self.optimization_problem.variables[k].name: v for k, v in items}
