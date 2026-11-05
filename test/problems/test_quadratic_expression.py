@@ -145,9 +145,7 @@ def test_accepts_dict_with_name_keys():
     op = OptimizationProblem()
     op.binary_var_list(range(3))
     names = [v.name for v in op.variables]
-    expr = QuadraticExpression(
-        optimization_problem=op, coefficients={(names[0], names[1]): 4.0}
-    )
+    expr = QuadraticExpression(optimization_problem=op, coefficients={(names[0], names[1]): 4.0})
     assert expr.coefficients[0, 1] == 4.0
 
 
