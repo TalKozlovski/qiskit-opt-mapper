@@ -238,10 +238,7 @@ class OptimizationObjective(OptimizationProblemElement):
             The objective value given the variable values.
         """
         n = self.optimization_problem.get_num_vars()
-        if self.linear.coefficients.shape != (
-            1,
-            n,
-        ) or self.quadratic.coefficients.shape != (n, n):
+        if self.linear.coefficients.shape != (n,) or self.quadratic.coefficients.shape != (n, n):
             raise OptimizationError(
                 "The shape of the objective function does not match the number of variables. "
                 "Define the objective after defining all variables"
@@ -261,10 +258,7 @@ class OptimizationObjective(OptimizationProblemElement):
             The gradient of the objective function given the variable values.
         """
         n = self.optimization_problem.get_num_vars()
-        if self.linear.coefficients.shape != (
-            1,
-            n,
-        ) or self.quadratic.coefficients.shape != (n, n):
+        if self.linear.coefficients.shape != (n,) or self.quadratic.coefficients.shape != (n, n):
             raise OptimizationError(
                 "The shape of the objective function does not match the number of variables. "
                 "Define the objective after defining all variables"
