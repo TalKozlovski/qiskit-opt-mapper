@@ -18,7 +18,7 @@ from typing import Any, cast
 
 import numpy as np
 from numpy import ndarray
-from scipy.sparse import coo_array, csr_array, dok_array, issparse, sparray, spmatrix
+from scipy.sparse import coo_array, csr_array, dok_array, sparray, spmatrix
 
 from ..exceptions import OptimizationError
 from ..infinity import INFINITY
@@ -129,7 +129,7 @@ class LinearExpression(OptimizationProblemElement):
                     "The coefficient list for the linear expression must be one-dimensional and "
                     "length must match the number of variables."
                 )
-        elif issparse(coefficients):
+        elif isinstance(coefficients, (sparray, spmatrix)):
             if coefficients.ndim != 1 or coefficients.shape[0] != n:
                 raise OptimizationError(
                     "The coefficient numpy array for the linear expression must be a row "
@@ -179,8 +179,8 @@ class LinearExpression(OptimizationProblemElement):
         Returns:
             An array with the coefficients corresponding to the linear expression.
         """
-        if self._representation == Representation.DENSE:
-            return cast(ndarray, self._coefficients.copy())
+        if isinstance(self._coefficients, ndarray):
+            return self._coefficients.copy()
         return cast(ndarray, self._coefficients.toarray())
 
     def to_dict(self, use_name: bool = False) -> dict[int | str, float]:
@@ -195,10 +195,11 @@ class LinearExpression(OptimizationProblemElement):
         Returns:
             An dictionary with the coefficients corresponding to the linear expression.
         """
-        if self._representation == Representation.DENSE:
-            indices = np.nonzero(self._coefficients)[0]
-            items = ((int(k), float(self._coefficients[k])) for k in indices)
-        elif self._representation == Representation.DOK:
+        if isinstance(self._coefficients, ndarray):
+            dense = self._coefficients
+            indices = np.nonzero(dense)[0]
+            items = ((int(k), float(dense[k])) for k in indices)
+        elif isinstance(self._coefficients, dok_array):
             items = ((k, float(v)) for k, v in self._coefficients.items())
         else:
             coo = self._coefficients.tocoo()
@@ -218,6 +219,7 @@ class LinearExpression(OptimizationProblemElement):
         Returns:
             The value of the linear expression given the variable values.
         """
+        x_arr: ndarray
         if isinstance(x, dict):
             n = self.optimization_problem.get_num_vars()
             x_arr = np.zeros(n, dtype=np.float64)
