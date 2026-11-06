@@ -16,7 +16,7 @@ from enum import Enum
 from typing import Any, cast
 
 from numpy import ndarray
-from scipy.sparse import spmatrix
+from scipy.sparse import sparray, spmatrix
 
 from ..exceptions import OptimizationError
 from .higher_order_expression import HigherOrderExpression
@@ -142,7 +142,7 @@ class OptimizationObjective(OptimizationProblemElement):
     @linear.setter
     def linear(
         self,
-        linear: ndarray | spmatrix | list[float] | dict[int | str, float],
+        linear: ndarray | sparray | spmatrix | list[float] | dict[int | str, float],
     ) -> None:
         """Sets the linear expression corresponding to the left-hand-side of the constraint.
 
@@ -164,7 +164,11 @@ class OptimizationObjective(OptimizationProblemElement):
     def quadratic(
         self,
         quadratic: (
-            ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
+            ndarray
+            | sparray
+            | spmatrix
+            | list[list[float]]
+            | dict[tuple[int | str, int | str], float]
         ),
     ) -> None:
         """Sets the quadratic expression corresponding to the left-hand-side of the constraint.

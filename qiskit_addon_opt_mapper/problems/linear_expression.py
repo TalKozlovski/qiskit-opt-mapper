@@ -122,14 +122,14 @@ class LinearExpression(OptimizationProblemElement):
             OptimizationError: if coefficients are given in unsupported format.
         """
         n = self.optimization_problem.get_num_vars()
-        if isinstance(coefficients, (list, ndarray)):
+        if isinstance(coefficients, list | ndarray):
             dense = np.ascontiguousarray(coefficients, dtype=np.float64)
             if dense.ndim != 1 or dense.shape[0] != n:
                 raise OptimizationError(
                     "The coefficient list for the linear expression must be one-dimensional and "
                     "length must match the number of variables."
                 )
-        elif isinstance(coefficients, (sparray, spmatrix)):
+        elif isinstance(coefficients, sparray | spmatrix):
             if coefficients.ndim != 1 or coefficients.shape[0] != n:
                 raise OptimizationError(
                     "The coefficient numpy array for the linear expression must be a row "
