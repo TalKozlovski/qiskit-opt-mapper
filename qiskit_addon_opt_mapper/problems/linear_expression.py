@@ -180,7 +180,7 @@ class LinearExpression(OptimizationProblemElement):
             An array with the coefficients corresponding to the linear expression.
         """
         if isinstance(self._coefficients, ndarray):
-            return self._coefficients.copy()
+            return cast(ndarray, self._coefficients.copy())
         return cast(ndarray, self._coefficients.toarray())
 
     def to_dict(self, use_name: bool = False) -> dict[int | str, float]:
