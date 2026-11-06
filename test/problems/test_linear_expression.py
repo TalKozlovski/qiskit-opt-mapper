@@ -117,9 +117,7 @@ def test_dot_evaluation_consistency(representation):
 def test_getitem_by_name():
     op = OptimizationProblem()
     op.binary_var_list(range(4))
-    expr = LinearExpression(
-        optimization_problem=op, coefficients=[1.0, 2.0, 3.0, 4.0]
-    )
+    expr = LinearExpression(optimization_problem=op, coefficients=[1.0, 2.0, 3.0, 4.0])
     assert expr["x1"] == 2.0
     assert expr[2] == 3.0
 
@@ -127,9 +125,7 @@ def test_getitem_by_name():
 def test_setitem_by_name_and_index():
     op = OptimizationProblem()
     op.binary_var_list(range(4))
-    expr = LinearExpression(
-        optimization_problem=op, coefficients=[1.0, 2.0, 3.0, 4.0]
-    )
+    expr = LinearExpression(optimization_problem=op, coefficients=[1.0, 2.0, 3.0, 4.0])
     expr["x1"] = 20.0
     expr[3] = 40.0
     assert expr[1] == 20.0
@@ -156,9 +152,7 @@ def test_rejects_unsupported_type():
 def test_dict_construction_by_name_and_index():
     op = OptimizationProblem()
     op.binary_var_list(range(4))
-    expr = LinearExpression(
-        optimization_problem=op, coefficients={"x0": 1.0, 2: -2.5}
-    )
+    expr = LinearExpression(optimization_problem=op, coefficients={"x0": 1.0, 2: -2.5})
     assert expr[0] == 1.0
     assert expr[2] == -2.5
     assert expr[1] == 0.0
