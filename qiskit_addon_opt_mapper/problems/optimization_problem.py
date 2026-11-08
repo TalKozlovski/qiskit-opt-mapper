@@ -22,7 +22,10 @@ from scipy.sparse import spmatrix
 from .base_optimization_problem import (  # noqa: F401
     BaseOptimizationProblem,
     CoeffLike,
+    HigherOrderCoeffLike,
+    LinearCoeffLike,
     OptimizationProblemStatus,
+    QuadraticCoeffLike,
 )
 from .constraint import ConstraintSense  # noqa: F401
 from .optimization_objective import ObjSense, OptimizationObjective
@@ -216,10 +219,10 @@ class OptimizationProblem(BaseOptimizationProblem):
     def _set_objective_from_parts(  # pylint: disable=too-many-positional-arguments
         self,
         sense: ObjSense,
-        constant: float,
-        linear: CoeffLike,
-        quadratic: CoeffLike,
-        higher_order: CoeffLike,
+        constant: float = 0.0,
+        linear: LinearCoeffLike | None = None,
+        quadratic: QuadraticCoeffLike | None = None,
+        higher_order: HigherOrderCoeffLike | None = None,
         name: str = "",
     ) -> None:
         """Sets the single objective from its already-assembled parts.
@@ -235,8 +238,8 @@ class OptimizationProblem(BaseOptimizationProblem):
         setter = self.minimize if sense == ObjSense.MINIMIZE else self.maximize
         setter(
             constant=constant,
-            linear=linear,  # type: ignore[arg-type]
-            quadratic=quadratic,  # type: ignore[arg-type]
+            linear=linear,
+            quadratic=quadratic,
             higher_order=higher_order,
             name=name,
         )

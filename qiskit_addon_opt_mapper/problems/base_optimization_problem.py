@@ -39,6 +39,11 @@ logger = logging.getLogger(__name__)
 
 
 CoeffLike = ndarray | dict[tuple[int | str, ...], float] | list
+LinearCoeffLike = ndarray | spmatrix | list[float] | dict[int | str, float]
+QuadraticCoeffLike = (
+    ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
+)
+HigherOrderCoeffLike = CoeffLike | dict[int, CoeffLike]
 
 
 class OptimizationProblemStatus(Enum):
@@ -171,10 +176,10 @@ class BaseOptimizationProblem(ABC):
     def _set_objective_from_parts(  # pylint: disable=too-many-positional-arguments
         self,
         sense: ObjSense,
-        constant: float,
-        linear: CoeffLike,
-        quadratic: CoeffLike,
-        higher_order: CoeffLike,
+        constant: float = 0.0,
+        linear: LinearCoeffLike | None = None,
+        quadratic: QuadraticCoeffLike | None = None,
+        higher_order: HigherOrderCoeffLike | None = None,
         name: str = "",
     ) -> None:
         """Sets the objective of this problem from its already-assembled parts.
