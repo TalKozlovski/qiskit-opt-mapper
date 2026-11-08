@@ -114,7 +114,12 @@ def test_set_objective_from_parts(sense, name):
     problem.binary_var("x")
     problem.binary_var("y")
     problem._set_objective_from_parts(
-        sense, 3.0, {"x": 1}, {("x", "y"): 2}, {3: {("x", "y", "x"): 4}}, name
+        sense,
+        constant=3.0,
+        linear={"x": 1},
+        quadratic={("x", "y"): 2},
+        higher_order={3: {("x", "y", "x"): 4}},
+        name=name,
     )
     objective = problem.objective
     assert objective.sense == sense

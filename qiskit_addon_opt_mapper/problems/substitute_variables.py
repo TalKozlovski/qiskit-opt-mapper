@@ -285,11 +285,11 @@ class _SubstituteVariables:
 
         self._dst._set_objective_from_parts(
             obj.sense,
-            constant,
-            lin_expr.coefficients,
-            quad_expr.coefficients,
-            higher if higher else {},
-            obj.name,
+            constant=constant,
+            linear=lin_expr.coefficients,
+            quadratic=quad_expr.coefficients,
+            higher_order=higher if higher else {},
+            name=obj.name,
         )
         return True
 

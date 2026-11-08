@@ -216,9 +216,10 @@ class OptimizationProblem(BaseOptimizationProblem):
         """
         return self._objective.render()
 
-    def _set_objective_from_parts(  # pylint: disable=too-many-positional-arguments
+    def _set_objective_from_parts(
         self,
         sense: ObjSense,
+        *,
         constant: float = 0.0,
         linear: LinearCoeffLike | None = None,
         quadratic: QuadraticCoeffLike | None = None,
