@@ -18,7 +18,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from enum import Enum
 from math import isclose
-from typing import TypeVar, cast
+from typing import TypeAlias, TypeVar, cast
 from warnings import warn
 
 import numpy as np
@@ -38,12 +38,12 @@ from .variable import Variable, VarType
 logger = logging.getLogger(__name__)
 
 
-CoeffLike = ndarray | dict[tuple[int | str, ...], float] | list
-LinearCoeffLike = ndarray | spmatrix | list[float] | dict[int | str, float]
-QuadraticCoeffLike = (
+CoeffLike: TypeAlias = ndarray | dict[tuple[int | str, ...], float] | list
+LinearCoeffLike: TypeAlias = ndarray | spmatrix | list[float] | dict[int | str, float]
+QuadraticCoeffLike: TypeAlias = (
     ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
 )
-HigherOrderCoeffLike = CoeffLike | dict[int, CoeffLike]
+HigherOrderCoeffLike: TypeAlias = CoeffLike | dict[int, CoeffLike]
 
 _T = TypeVar("_T", bound="BaseOptimizationProblem")
 
