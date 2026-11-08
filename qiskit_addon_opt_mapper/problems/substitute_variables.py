@@ -144,7 +144,7 @@ class _SubstituteVariables:
             Otherwise, it gets `OptimizationProblem.Status.INFEASIBLE`.
         """
         self._src = optimization_problem
-        self._dst = OptimizationProblem(optimization_problem.name)
+        self._dst = optimization_problem._new_empty()
         self._subs = subs
         results = [
             self._variables(),

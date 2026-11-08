@@ -18,7 +18,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from enum import Enum
 from math import isclose
-from typing import cast
+from typing import TypeVar, cast
 from warnings import warn
 
 import numpy as np
@@ -44,6 +44,8 @@ QuadraticCoeffLike = (
     ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
 )
 HigherOrderCoeffLike = CoeffLike | dict[int, CoeffLike]
+
+_T = TypeVar("_T", bound="BaseOptimizationProblem")
 
 
 class OptimizationProblemStatus(Enum):
@@ -193,7 +195,7 @@ class BaseOptimizationProblem(ABC):
             name: The name of the objective. The default empty string leaves it unnamed.
         """
 
-    def _new_empty(self) -> "BaseOptimizationProblem":
+    def _new_empty(self: _T) -> _T:
         """Creates an empty problem of the same class with the same name.
 
         Returns:
