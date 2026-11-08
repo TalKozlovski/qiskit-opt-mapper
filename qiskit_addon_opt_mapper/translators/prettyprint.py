@@ -215,7 +215,7 @@ def prettyprint(optimization_problem: OptimizationProblem, wrap: int = 80) -> st
 
         # --- Objective (support higher_orders / higher_order) ---
         obj = optimization_problem.objective
-        suffix = f" '{obj.name}'\n" if obj.name else ""
+        suffix = f" '{obj.name}'" if obj.name else ""
 
         # prefer multiple blocks if available
         buf.write(
@@ -231,7 +231,7 @@ def prettyprint(optimization_problem: OptimizationProblem, wrap: int = 80) -> st
         )
 
         # --- Constraints header ---
-        buf.write("\nSubject to" if suffix else "\n\nSubject to")
+        buf.write("\n\nSubject to")
         num_lin_csts = optimization_problem.get_num_linear_constraints()
         num_quad_csts = optimization_problem.get_num_quadratic_constraints()
 
