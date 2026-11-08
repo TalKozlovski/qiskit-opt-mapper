@@ -243,43 +243,31 @@ class TestIsingTranslator(OptimizationTestCase):
             self.assertAlmostEqual(offset, 0.1875)
 
 
+def _make_problem(sense: str = "minimize", name: str = "") -> OptimizationProblem:
+    problem = OptimizationProblem("p")
+    problem.binary_var("x")
+    problem.binary_var("y")
+    getattr(problem, sense)(constant=2, linear={"x": 1}, quadratic={("x", "y"): 1}, name=name)
+    return problem
+
+
 @pytest.mark.parametrize("sense", ["minimize", "maximize"])
 def test_to_ising_ignores_objective_name(sense):
     """Naming the objective does not change the Hamiltonian or the offset."""
-    problems = []
-    for name in ("", "f0"):
-        problem = OptimizationProblem("p")
-        problem.binary_var("x")
-        problem.binary_var("y")
-        getattr(problem, sense)(constant=2, linear={"x": 1}, quadratic={("x", "y"): 1}, name=name)
-        problems.append(problem)
-    unnamed_op, unnamed_offset = problems[0].to_ising()
-    named_op, named_offset = problems[1].to_ising()
-    assert named_op == unnamed_op
-    assert named_offset == unnamed_offset
+    assert _make_problem(sense, "").to_ising() == _make_problem(sense, "f0").to_ising()
 
 
 @pytest.mark.parametrize("sense", ["minimize", "maximize"])
 def test_objective_to_ising_matches_to_ising(sense):
     """``_objective_to_ising`` on the problem objective equals ``to_ising``."""
-    problem = OptimizationProblem("p")
-    problem.binary_var("x")
-    problem.binary_var("y")
-    getattr(problem, sense)(constant=2, linear={"x": 1}, quadratic={("x", "y"): 1}, name="f0")
-    op, offset = _objective_to_ising(problem, problem.objective)
-    ref_op, ref_offset = to_ising(problem)
-    assert op == ref_op
-    assert offset == ref_offset
+    problem = _make_problem(sense, "f0")
+    assert _objective_to_ising(problem, problem.objective) == to_ising(problem)
 
 
 def test_objective_to_ising_uses_given_objective_sense():
     """The sign of the Hamiltonian follows the sense of the objective that is passed in."""
-    minimized = OptimizationProblem("p")
-    minimized.binary_var("x")
-    minimized.minimize(linear={"x": 1}, name="f0")
-    maximized = OptimizationProblem("p")
-    maximized.binary_var("x")
-    maximized.maximize(linear={"x": 1}, name="f0")
+    minimized = _make_problem("minimize", "f0")
+    maximized = _make_problem("maximize", "f0")
 
     min_op, min_offset = _objective_to_ising(minimized, minimized.objective)
     max_op, max_offset = _objective_to_ising(minimized, maximized.objective)
@@ -290,9 +278,7 @@ def test_objective_to_ising_uses_given_objective_sense():
 
 def test_objective_to_ising_rejects_constraints():
     """The constraint check of ``to_ising`` is applied by ``_objective_to_ising``."""
-    problem = OptimizationProblem("p")
-    problem.binary_var("x")
-    problem.minimize(linear={"x": 1}, name="f0")
+    problem = _make_problem()
     problem.linear_constraint({"x": 1}, "==", 1)
     with pytest.raises(OptimizationError):
         _objective_to_ising(problem, problem.objective)
