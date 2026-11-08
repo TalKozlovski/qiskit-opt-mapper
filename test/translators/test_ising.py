@@ -282,3 +282,20 @@ def test_objective_to_ising_rejects_constraints():
     problem.linear_constraint({"x": 1}, "==", 1)
     with pytest.raises(OptimizationError):
         _objective_to_ising(problem, problem.objective)
+
+
+def test_to_ising_spin_variables():
+    """``to_ising`` translates spin variables with constant, linear, quadratic, and higher-order terms."""
+    problem = OptimizationProblem("p")
+    problem.spin_var("s0")
+    problem.spin_var("s1")
+    problem.spin_var("s2")
+    problem.minimize(
+        constant=1.0,
+        linear={"s0": 2.0},
+        quadratic={("s0", "s1"): 3.0, ("s1", "s1"): 0.5},
+        higher_order={3: {("s0", "s1", "s2"): 4.0}},
+    )
+    op, offset = problem.to_ising()
+    assert isinstance(op, SparsePauliOp)
+    assert offset == 1.5
