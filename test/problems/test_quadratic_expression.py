@@ -17,7 +17,12 @@ import pytest
 from qiskit_addon_opt_mapper.exceptions import OptimizationError
 from qiskit_addon_opt_mapper.infinity import INFINITY
 from qiskit_addon_opt_mapper.problems import OptimizationProblem, QuadraticExpression
-from scipy.sparse import csc_matrix, csr_matrix, dok_array, dok_matrix
+from scipy.sparse import (
+    csc_matrix,
+    csr_matrix,
+    dok_array,
+    dok_matrix,  # legacy _matrix input acceptance
+)
 
 
 def MAKE_INSTANCE(coeffs, nvars=4):
@@ -28,7 +33,7 @@ def MAKE_INSTANCE(coeffs, nvars=4):
 
 
 # ---------------- happy path ----------------
-def test_result_is_dok_matrix_and_square():
+def test_result_is_dok_array_and_square():
     n = 2
     dense = [[1.0, 2.0], [2.0, 5.0]]
     expr = MAKE_INSTANCE(dense, nvars=n)

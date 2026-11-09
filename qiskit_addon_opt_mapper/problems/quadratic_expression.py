@@ -85,7 +85,7 @@ class QuadraticExpression(OptimizationProblemElement):
             j = self.optimization_problem.variables_index[j]
         self.coefficients[min(i, j), max(i, j)] = value
 
-    def _coeffs_to_dok_matrix(
+    def _coeffs_to_dok_array(
         self,
         coefficients: (
             ndarray
@@ -194,7 +194,7 @@ class QuadraticExpression(OptimizationProblemElement):
         Args:
             coefficients: The coefficients of the quadratic expression.
         """
-        self._coefficients = self._coeffs_to_dok_matrix(coefficients)
+        self._coefficients = self._coeffs_to_dok_array(coefficients)
 
     def to_array(self, symmetric: bool = False) -> ndarray:
         """Returns the coefficients of the quadratic expression as array.

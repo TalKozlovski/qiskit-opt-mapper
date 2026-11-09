@@ -76,7 +76,7 @@ class LinearExpression(OptimizationProblemElement):
             i = self.optimization_problem.variables_index[i]
         self._coefficients[0, i] = value
 
-    def _coeffs_to_dok_matrix(
+    def _coeffs_to_dok_array(
         self, coefficients: ndarray | sparray | spmatrix | list | dict[int | str, float]
     ) -> dok_array:
         """Maps given 1d-coefficients to a dok_array.
@@ -151,7 +151,7 @@ class LinearExpression(OptimizationProblemElement):
         Args:
             coefficients: The coefficients of the linear expression.
         """
-        self._coefficients = self._coeffs_to_dok_matrix(coefficients)
+        self._coefficients = self._coeffs_to_dok_array(coefficients)
 
     def to_array(self) -> ndarray:
         """Returns the coefficients of the linear expression as array.
@@ -191,7 +191,7 @@ class LinearExpression(OptimizationProblemElement):
             The value of the linear expression given the variable values.
         """
         # cast input to dok_array if it is a dictionary
-        x = self._coeffs_to_dok_matrix(x)
+        x = self._coeffs_to_dok_array(x)
 
         # compute the dot-product of the input and the linear coefficients
         val = (x @ self.coefficients.transpose())[0, 0]
