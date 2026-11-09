@@ -33,7 +33,7 @@ dependencies = [
     "qiskit>=1.0.0,<3",
     "networkx>=2.8",
     "rustworkx>=0.14.0",
-    "scipy>=1.10",
+    "scipy>=1.15.3",
     "docplex>=2.25.236",
 ]
 
