@@ -146,7 +146,6 @@ enable = [
 
 [tool.pytest.ini_options]
 testpaths = ["./qiskit_addon_opt_mapper/", "./test/"]
-addopts = "--cov=qiskit_addon_opt_mapper --cov-report=term-missing --cov-report=json"
 
 [tool.ruff]
 line-length = 100

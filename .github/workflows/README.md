@@ -8,7 +8,11 @@ Runs `ruff check` (which also enforces the copyright header via `CPY001`), `ruff
 
 ## Tests (`tests.yml`)
 
-Runs the test suite with coverage on Python 3.10-3.13, checks per-file coverage of changed files on pull requests, and executes the how-to notebooks.
+Runs the test suite on Python 3.10-3.13 and executes the how-to notebooks.
+
+## Coverage (`coverage.yml`)
+
+Runs `tox -e coverage` on Python 3.10, as in the public repository. The whole-package threshold (`fail_under` in `pyproject.toml`) is the only coverage requirement.
 
 ## Lowest dependency tests (`tests_lowest_deps.yml`)
 
