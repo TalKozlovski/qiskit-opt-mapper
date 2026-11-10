@@ -18,6 +18,8 @@ import numpy as np
 from qiskit.quantum_info import Pauli, SparsePauliOp
 
 from qiskit_addon_opt_mapper.exceptions import OptimizationError
+from qiskit_addon_opt_mapper.problems.base_optimization_problem import BaseOptimizationProblem
+from qiskit_addon_opt_mapper.problems.optimization_objective import OptimizationObjective
 from qiskit_addon_opt_mapper.problems.optimization_problem import OptimizationProblem
 
 
@@ -40,31 +42,52 @@ def to_ising(optimization_problem: OptimizationProblem) -> tuple[SparsePauliOp, 
             in the problem.
         OptimizationError: If constraints exist in the problem.
     """
+    return _objective_to_ising(optimization_problem, optimization_problem.objective)
+
+
+def _objective_to_ising(
+    problem: BaseOptimizationProblem, objective: OptimizationObjective
+) -> tuple[SparsePauliOp, float]:
+    """Return the Ising Hamiltonian of a single objective of a problem.
+
+    Args:
+        problem: The problem providing the variables and constraints.
+        objective: The objective to be translated.
+
+    Returns:
+        A tuple (qubit_op, offset) comprising the qubit operator for the objective
+        and offset for the constant value in the Ising Hamiltonian.
+
+    Raises:
+        OptimizationError: If an integer variable or a continuous variable exists
+            in the problem.
+        OptimizationError: If constraints exist in the problem.
+    """
     # if constraints exist, raise an error
-    if optimization_problem.linear_constraints or optimization_problem.quadratic_constraints:
+    if problem.linear_constraints or problem.quadratic_constraints:
         raise OptimizationError(
             "There must be no constraint in the problem. "
             "You can use `OptimizationProblemToQubo` converter "
             "to convert constraints to penalty terms of the objective function."
         )
 
-    if optimization_problem.get_num_vars() == optimization_problem.get_num_binary_vars():
+    if problem.get_num_vars() == problem.get_num_binary_vars():
         # if all variables are binary variables
         # initialize Hamiltonian.
-        num_vars = optimization_problem.get_num_vars()
+        num_vars = problem.get_num_vars()
         pauli_list = []
         offset = 0.0
         zero = np.zeros(num_vars, dtype=bool)
 
         # set a sign corresponding to a maximized or minimized problem.
         # sign == 1 is for minimized problem. sign == -1 is for maximized problem.
-        sense = optimization_problem.objective.sense.value
+        sense = objective.sense.value
 
         # convert a constant part of the objective function into Hamiltonian.
-        offset += optimization_problem.objective.constant * sense
+        offset += objective.constant * sense
 
         # convert linear terms of the objective function into Hamiltonian.
-        for idx, coef in optimization_problem.objective.linear.to_dict().items():
+        for idx, coef in objective.linear.to_dict().items():
             z_p = zero.copy()
             weight = coef * sense / 2
             z_p[idx] = True
@@ -76,7 +99,7 @@ def to_ising(optimization_problem: OptimizationProblem) -> tuple[SparsePauliOp, 
         for (
             i,
             j,
-        ), quadratic_exp in optimization_problem.objective.quadratic.to_dict().items():
+        ), quadratic_exp in objective.quadratic.to_dict().items():
             weight = quadratic_exp * sense / 4
 
             if i == j:
@@ -101,7 +124,7 @@ def to_ising(optimization_problem: OptimizationProblem) -> tuple[SparsePauliOp, 
         for (  # type: ignore
             degree,
             high_order_exp,
-        ) in optimization_problem.objective.higher_order.items():
+        ) in objective.higher_order.items():
             # For each binary term of order k we get Pauli spins with orders ranging from 0 to k due
             # to the expansion (1-z0)(1-z1)(1-z2) ... / 2**k for a term x0x1x2..., for example.
             for variables, coef in high_order_exp.to_dict().items():  # type: ignore
@@ -119,23 +142,23 @@ def to_ising(optimization_problem: OptimizationProblem) -> tuple[SparsePauliOp, 
                         pauli_list.append(SparsePauliOp(Pauli((z_p, zero)), weight))
                 offset += coef * sense / (2 ** (degree))
 
-    elif optimization_problem.get_num_vars() == optimization_problem.get_num_spin_vars():
+    elif problem.get_num_vars() == problem.get_num_spin_vars():
         # if all variables are spin variables
         # initialize Hamiltonian.
-        num_vars = optimization_problem.get_num_vars()
+        num_vars = problem.get_num_vars()
         pauli_list = []
         offset = 0.0
         zero = np.zeros(num_vars, dtype=bool)
 
         # set a sign corresponding to a maximized or minimized problem.
         # sign == 1 is for minimized problem. sign == -1 is for maximized problem.
-        sense = optimization_problem.objective.sense.value
+        sense = objective.sense.value
 
         # convert a constant part of the objective function into Hamiltonian.
-        offset += optimization_problem.objective.constant * sense
+        offset += objective.constant * sense
 
         # convert linear terms of the objective function into Hamiltonian.
-        for idx, coef in optimization_problem.objective.linear.to_dict().items():
+        for idx, coef in objective.linear.to_dict().items():
             z_p = zero.copy()
             z_p[idx] = True
 
@@ -145,7 +168,7 @@ def to_ising(optimization_problem: OptimizationProblem) -> tuple[SparsePauliOp, 
         for (
             i,
             j,
-        ), coef in optimization_problem.objective.quadratic.to_dict().items():
+        ), coef in objective.quadratic.to_dict().items():
             if i == j:
                 offset += coef * sense
             else:
@@ -158,7 +181,7 @@ def to_ising(optimization_problem: OptimizationProblem) -> tuple[SparsePauliOp, 
         for (  # type: ignore
             _degree,
             high_order_exp,
-        ) in optimization_problem.objective.higher_order.items():
+        ) in objective.higher_order.items():
             for variables, coef in high_order_exp.to_dict().items():  # type: ignore
                 z_p = zero.copy()
                 for idx in variables:

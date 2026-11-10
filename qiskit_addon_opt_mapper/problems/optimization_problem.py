@@ -15,17 +15,17 @@
 
 import logging
 
-from numpy import ndarray
 from qiskit.quantum_info import SparsePauliOp
-from scipy.sparse import spmatrix
 
 from .base_optimization_problem import (  # noqa: F401
     BaseOptimizationProblem,
-    CoeffLike,
+    HigherOrderCoeffLike,
+    LinearCoeffLike,
     OptimizationProblemStatus,
+    QuadraticCoeffLike,
 )
 from .constraint import ConstraintSense  # noqa: F401
-from .optimization_objective import OptimizationObjective
+from .optimization_objective import ObjSense, OptimizationObjective
 from .variable import Variable, VarType  # noqa: F401
 
 logger = logging.getLogger(__name__)
@@ -52,11 +52,9 @@ class OptimizationProblem(BaseOptimizationProblem):
     def minimize(
         self,
         constant: float = 0.0,
-        linear: ndarray | spmatrix | list[float] | dict[int | str, float] = None,
-        quadratic: (
-            ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
-        ) = None,
-        higher_order: CoeffLike | dict[int, CoeffLike] | None = None,
+        linear: LinearCoeffLike | None = None,
+        quadratic: QuadraticCoeffLike | None = None,
+        higher_order: HigherOrderCoeffLike | None = None,
         name: str = "",
     ) -> None:
         """Sets an objective to be minimized.
@@ -70,26 +68,21 @@ class OptimizationProblem(BaseOptimizationProblem):
             name: The name of the objective function. The default empty string leaves the
                 objective unnamed.
         """
-        if name:
-            self._check_name(name, "Objective")
-        self._objective = OptimizationObjective(
-            self,
+        self._set_objective_from_parts(
+            OptimizationObjective.Sense.MINIMIZE,
             constant=constant,
             linear=linear,
             quadratic=quadratic,
-            sense=OptimizationObjective.Sense.MINIMIZE,
-            higher_order=higher_order,  # type: ignore
+            higher_order=higher_order,
             name=name,
         )
 
     def maximize(
         self,
         constant: float = 0.0,
-        linear: ndarray | spmatrix | list[float] | dict[int | str, float] = None,
-        quadratic: (
-            ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
-        ) = None,
-        higher_order: CoeffLike | dict[int, CoeffLike] | None = None,
+        linear: LinearCoeffLike | None = None,
+        quadratic: QuadraticCoeffLike | None = None,
+        higher_order: HigherOrderCoeffLike | None = None,
         name: str = "",
     ) -> None:
         """Sets an objective to be maximized.
@@ -103,15 +96,12 @@ class OptimizationProblem(BaseOptimizationProblem):
             name: The name of the objective function. The default empty string leaves the
                 objective unnamed.
         """
-        if name:
-            self._check_name(name, "Objective")
-        self._objective = OptimizationObjective(
-            self,
+        self._set_objective_from_parts(
+            OptimizationObjective.Sense.MAXIMIZE,
             constant=constant,
             linear=linear,
             quadratic=quadratic,
-            sense=OptimizationObjective.Sense.MAXIMIZE,
-            higher_order=higher_order,  # type: ignore
+            higher_order=higher_order,
             name=name,
         )
 
@@ -212,3 +202,35 @@ class OptimizationProblem(BaseOptimizationProblem):
             The rendering of the single objective.
         """
         return self._objective.render()
+
+    def _set_objective_from_parts(
+        self,
+        sense: ObjSense,
+        *,
+        constant: float = 0.0,
+        linear: LinearCoeffLike | None = None,
+        quadratic: QuadraticCoeffLike | None = None,
+        higher_order: HigherOrderCoeffLike | None = None,
+        name: str = "",
+    ) -> None:
+        """Sets the single objective from its already-assembled parts.
+
+        Args:
+            sense: The sense of the objective.
+            constant: The constant part of the objective function.
+            linear: The coefficients of the linear part.
+            quadratic: The coefficients of the quadratic part.
+            higher_order: The coefficients of the higher-order part.
+            name: The name of the objective. The default empty string leaves it unnamed.
+        """
+        if name:
+            self._check_name(name, "Objective")
+        self._objective = OptimizationObjective(
+            self,
+            constant=constant,
+            linear=linear,
+            quadratic=quadratic,
+            sense=sense,
+            higher_order=higher_order,  # type: ignore[arg-type]
+            name=name,
+        )

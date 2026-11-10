@@ -13,7 +13,7 @@
 
 import pytest
 from qiskit_addon_opt_mapper import OptimizationProblem
-from qiskit_addon_opt_mapper.problems import OptimizationProblemElement
+from qiskit_addon_opt_mapper.problems import ObjSense, OptimizationProblemElement
 from qiskit_addon_opt_mapper.problems.base_optimization_problem import BaseOptimizationProblem
 
 
@@ -72,3 +72,59 @@ def test_element_rejects_non_problem_parent():
     element = OptimizationProblemElement(OptimizationProblem("p"))
     with pytest.raises(TypeError, match="BaseOptimizationProblem instance expected"):
         element.optimization_problem = "not a problem"
+
+
+class _MissingSetObjectiveHook(BaseOptimizationProblem):
+    """Subclass that implements every hook except ``_set_objective_from_parts``."""
+
+    def _reset_objectives(self) -> None:
+        pass
+
+    def _objectives_repr(self) -> str:
+        return ""
+
+    def _objectives_str(self) -> str:
+        return ""
+
+
+def test_missing_set_objective_hook_is_abstract():
+    """``_set_objective_from_parts`` is an abstract hook."""
+    with pytest.raises(TypeError, match="abstract"):
+        _MissingSetObjectiveHook("p")
+
+
+def test_new_empty_preserves_class_and_name():
+    """``_new_empty`` creates a fresh problem of the same class with the same name."""
+    problem = OptimizationProblem("p")
+    problem.binary_var("x")
+    problem.minimize(linear={"x": 1}, name="f0")
+    fresh = problem._new_empty()
+    assert type(fresh) is OptimizationProblem
+    assert fresh is not problem
+    assert fresh.name == "p"
+    assert fresh.get_num_vars() == 0
+    assert fresh.objective.name == ""
+
+
+@pytest.mark.parametrize("sense", [ObjSense.MINIMIZE, ObjSense.MAXIMIZE])
+@pytest.mark.parametrize("name", ["", "f0"])
+def test_set_objective_from_parts(sense, name):
+    """``_set_objective_from_parts`` forwards sense, all parts and the name."""
+    problem = OptimizationProblem("p")
+    problem.binary_var("x")
+    problem.binary_var("y")
+    problem._set_objective_from_parts(
+        sense,
+        constant=3.0,
+        linear={"x": 1},
+        quadratic={("x", "y"): 2},
+        higher_order={3: {("x", "y", "x"): 4}},
+        name=name,
+    )
+    objective = problem.objective
+    assert objective.sense == sense
+    assert objective.name == name
+    assert objective.constant == 3.0
+    assert objective.linear.to_dict(use_name=True) == {"x": 1}
+    assert objective.quadratic.to_dict(use_name=True) == {("x", "y"): 2}
+    assert objective.higher_order[3].to_dict(use_name=True) == {("x", "x", "y"): 4}

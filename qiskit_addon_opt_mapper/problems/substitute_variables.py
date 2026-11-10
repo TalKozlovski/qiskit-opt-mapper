@@ -144,7 +144,7 @@ class _SubstituteVariables:
             Otherwise, it gets `OptimizationProblem.Status.INFEASIBLE`.
         """
         self._src = optimization_problem
-        self._dst = OptimizationProblem(optimization_problem.name)
+        self._dst = optimization_problem._new_empty()
         self._subs = subs
         results = [
             self._variables(),
@@ -283,20 +283,14 @@ class _SubstituteVariables:
             optimization_problem=self._dst, coefficients=quad if quad else {}
         )
 
-        if obj.sense == obj.sense.MINIMIZE:
-            self._dst.minimize(
-                constant=constant,
-                linear=lin_expr.coefficients,
-                quadratic=quad_expr.coefficients,
-                higher_order=higher if higher else {},
-            )
-        else:
-            self._dst.maximize(
-                constant=constant,
-                linear=lin_expr.coefficients,
-                quadratic=quad_expr.coefficients,
-                higher_order=higher if higher else {},
-            )
+        self._dst._set_objective_from_parts(
+            obj.sense,
+            constant=constant,
+            linear=lin_expr.coefficients,
+            quadratic=quad_expr.coefficients,
+            higher_order=higher if higher else {},
+            name=obj.name,
+        )
         return True
 
     def _linear_constraints(self) -> bool:
