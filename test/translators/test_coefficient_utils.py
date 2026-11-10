@@ -18,12 +18,19 @@ from qiskit_addon_opt_mapper.translators._coefficient_utils import is_zero_coeff
 from scipy.sparse import dok_array
 
 
+def _sparse_with_nonzero() -> dok_array:
+    array = dok_array((4,))
+    array[1] = 1.0
+    return array
+
+
 @pytest.mark.parametrize(
     "coefficients",
     [
         np.zeros(4),
         dok_array((4,)),
     ],
+    ids=["dense", "sparse"],
 )
 def test_is_zero_coefficients_true_for_all_zero(coefficients):
     assert is_zero_coefficients(coefficients) is True
@@ -33,10 +40,9 @@ def test_is_zero_coefficients_true_for_all_zero(coefficients):
     "coefficients",
     [
         np.array([0.0, 1.0, 0.0, 0.0]),
-        dok_array((4,)),
+        _sparse_with_nonzero(),
     ],
+    ids=["dense", "sparse"],
 )
 def test_is_zero_coefficients_false_for_nonzero(coefficients):
-    if isinstance(coefficients, dok_array):
-        coefficients[1] = 1.0
     assert is_zero_coefficients(coefficients) is False
