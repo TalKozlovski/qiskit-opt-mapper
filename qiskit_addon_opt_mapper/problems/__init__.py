@@ -31,6 +31,8 @@ Note:
    :toctree: ../stubs/
    :nosignatures:
 
+   BaseOptimizationProblem
+   MultiObjectiveProblem
    Constraint
    LinearExpression
    LinearConstraint
@@ -44,11 +46,16 @@ Note:
    OptimizationObjective
 """
 
+from .base_optimization_problem import (  # noqa: F401
+    BaseOptimizationProblem,
+    OptimizationProblemStatus,
+)
 from .constraint import Constraint
 from .higher_order_constraint import HigherOrderConstraint
 from .higher_order_expression import HigherOrderExpression
 from .linear_constraint import LinearConstraint
 from .linear_expression import LinearExpression
+from .multi_objective_problem import MultiObjectiveProblem
 from .optimization_objective import ObjSense, OptimizationObjective
 from .optimization_problem import OptimizationProblem
 from .optimization_problem_element import OptimizationProblemElement
@@ -57,11 +64,13 @@ from .quadratic_expression import QuadraticExpression
 from .variable import Variable, VarType
 
 __all__ = [
+    "BaseOptimizationProblem",
     "Constraint",
     "HigherOrderConstraint",
     "HigherOrderExpression",
     "LinearConstraint",
     "LinearExpression",
+    "MultiObjectiveProblem",
     "ObjSense",
     "OptimizationObjective",
     "OptimizationProblem",

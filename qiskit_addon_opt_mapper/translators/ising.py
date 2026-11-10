@@ -45,6 +45,32 @@ def to_ising(optimization_problem: OptimizationProblem) -> tuple[SparsePauliOp, 
     return _objective_to_ising(optimization_problem, optimization_problem.objective)
 
 
+def to_isings(optimization_problem: BaseOptimizationProblem) -> list[tuple[SparsePauliOp, float]]:
+    """Return one Ising Hamiltonian per objective of this problem.
+
+    Variables are mapped to qubits in qiskit order, i.e.,
+    i-th variable is mapped to index n-i in the pauli string, where
+    n is the total number of variables.
+
+    Args:
+        optimization_problem: The problem to be translated.
+
+    Returns:
+        A list of tuples (qubit_op, offset), one per objective of the problem in objective
+        order. An :class:`~qiskit_addon_opt_mapper.OptimizationProblem` yields a list of one
+        tuple.
+
+    Raises:
+        OptimizationError: If an integer variable or a continuous variable exists
+            in the problem.
+        OptimizationError: If constraints exist in the problem.
+    """
+    return [
+        _objective_to_ising(optimization_problem, objective)
+        for objective in optimization_problem._iter_objectives()  # pylint: disable=protected-access
+    ]
+
+
 def _objective_to_ising(
     problem: BaseOptimizationProblem, objective: OptimizationObjective
 ) -> tuple[SparsePauliOp, float]:

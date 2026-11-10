@@ -9,7 +9,7 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""Translate ``OptimizationProblem`` into a pretty-printed string."""
+"""Translate an optimization problem into a pretty-printed string."""
 
 from io import StringIO
 from math import isclose
@@ -19,10 +19,10 @@ import numpy as np
 
 from qiskit_addon_opt_mapper import INFINITY, OptimizationError
 from qiskit_addon_opt_mapper.problems import (
+    BaseOptimizationProblem,
     HigherOrderExpression,
     LinearExpression,
     OptimizationObjective,
-    OptimizationProblem,
     QuadraticExpression,
     VarType,
 )
@@ -202,33 +202,54 @@ def _monomial_tuple_to_str(vars_tuple: tuple[str, ...]) -> str:
     return "*".join(parts)
 
 
-def prettyprint(optimization_problem: OptimizationProblem, wrap: int = 80) -> str:
-    """Translate an OptimizationProblem into a pretty-printed string (higher-order aware)."""
+def prettyprint(optimization_problem: BaseOptimizationProblem, wrap: int = 80) -> str:
+    """Translate an optimization problem into a pretty-printed string (higher-order aware)."""
     with StringIO() as buf:
         _check_name(optimization_problem.name, "Problem")
         buf.write(f"Problem name: {optimization_problem.name}\n\n")
 
-        if optimization_problem.objective.sense == OptimizationObjective.Sense.MINIMIZE:
-            buf.write("Minimize\n")
-        else:
-            buf.write("Maximize\n")
+        if not optimization_problem.is_multi_objective:
+            obj = next(optimization_problem._iter_objectives())  # pylint: disable=protected-access
+            if obj.sense == OptimizationObjective.Sense.MINIMIZE:
+                buf.write("Minimize\n")
+            else:
+                buf.write("Maximize\n")
 
-        # --- Objective (support higher_orders / higher_order) ---
-        obj = optimization_problem.objective
-        suffix = f" '{obj.name}'" if obj.name else ""
+            # --- Objective (support higher_orders / higher_order) ---
+            suffix = f" '{obj.name}'" if obj.name else ""
 
-        # prefer multiple blocks if available
-        buf.write(
-            expr2str(
-                obj.constant,
-                obj.linear,
-                obj.quadratic,
-                obj.higher_order,
-                suffix=suffix,
-                wrap=wrap,
-                indent=2,
+            # prefer multiple blocks if available
+            buf.write(
+                expr2str(
+                    obj.constant,
+                    obj.linear,
+                    obj.quadratic,
+                    obj.higher_order,
+                    suffix=suffix,
+                    wrap=wrap,
+                    indent=2,
+                )
             )
-        )
+        else:
+            # Objectives are separated by a single newline; the last one has no trailing newline
+            # so that the shared "\n\nSubject to" below leaves exactly one blank line.
+            objective_blocks = []
+            for obj in optimization_problem._iter_objectives():  # pylint: disable=protected-access
+                _check_name(obj.name, "Objective")
+                header = (
+                    "Minimize" if obj.sense == OptimizationObjective.Sense.MINIMIZE else "Maximize"
+                )
+                expr = expr2str(
+                    obj.constant,
+                    obj.linear,
+                    obj.quadratic,
+                    obj.higher_order,
+                    suffix=f" '{obj.name}'",
+                    wrap=wrap,
+                    indent=2,
+                )
+                objective_blocks.append(f"{header}\n{expr}")
+            buf.write("\n".join(objective_blocks) if objective_blocks else "  No objectives")
 
         # --- Constraints header ---
         buf.write("\n\nSubject to")

@@ -12,7 +12,7 @@
 """Tests for objective-name handling in ``substitute_variables``."""
 
 import pytest
-from qiskit_addon_opt_mapper import OptimizationProblem
+from qiskit_addon_opt_mapper import MultiObjectiveProblem, OptimizationProblem
 from qiskit_addon_opt_mapper.problems import ObjSense
 
 
@@ -77,3 +77,41 @@ def test_substitution_keeps_problem_name():
     problem.binary_var("x")
     problem.minimize(linear={"x": 1}, name="f0")
     assert problem.substitute_variables(constants={"x": 1}).name == "p"
+
+
+def _multi_objective_problem() -> MultiObjectiveProblem:
+    problem = MultiObjectiveProblem("m")
+    problem.binary_var("x")
+    problem.binary_var("y")
+    problem.add_objective(constant=1, linear={"x": 2}, name="a")
+    problem.add_objective(linear={"y": 1}, quadratic={("x", "y"): 3}, sense="max", name="b")
+    return problem
+
+
+def test_multi_objective_substitution_preserves_names_order_and_senses():
+    """Every objective keeps its name, position and sense after substitution."""
+    result = _multi_objective_problem().substitute_variables(constants={"x": 1})
+    assert isinstance(result, MultiObjectiveProblem)
+    assert [o.name for o in result.objectives] == ["a", "b"]
+    assert [o.sense for o in result.objectives] == [ObjSense.MINIMIZE, ObjSense.MAXIMIZE]
+
+
+def test_multi_objective_substitution_folds_constants_per_objective():
+    """Each objective is substituted independently."""
+    result = _multi_objective_problem().substitute_variables(constants={"x": 1})
+    first, second = result.objectives
+    assert first.constant == 3
+    assert first.linear.to_dict() == {}
+    assert second.linear.to_dict(use_name=True) == {"y": 4}
+
+
+def test_substitution_retains_vanished_objective_as_constant():
+    """An objective that loses all variables is kept, a vanished constraint is dropped."""
+    problem = _multi_objective_problem()
+    problem.linear_constraint({"x": 1}, "<=", 1, "gone")
+    problem.linear_constraint({"y": 1}, "<=", 1, "kept")
+    result = problem.substitute_variables(constants={"x": 1, "y": 1})
+    assert result.get_num_objectives() == 2
+    assert [o.constant for o in result.objectives] == [3, 4]
+    assert result.linear_constraints_index == {}
+    assert result.status == MultiObjectiveProblem.Status.VALID

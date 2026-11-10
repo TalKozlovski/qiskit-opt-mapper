@@ -14,7 +14,7 @@
 
 import pytest
 from qiskit_addon_opt_mapper.exceptions import OptimizationError
-from qiskit_addon_opt_mapper.problems import OptimizationProblem
+from qiskit_addon_opt_mapper.problems import MultiObjectiveProblem, OptimizationProblem
 from qiskit_addon_opt_mapper.translators.prettyprint import expr2str, prettyprint
 
 from ..optimization_test_case import OptimizationTestCase
@@ -757,3 +757,65 @@ def test_str_and_repr_of_named_objective():
     assert repr(problem) == (
         "<OptimizationProblem: maximize x + 2*y 'f0', 2 variables, 0 constraints, 'p'>"
     )
+
+
+def _multi_objective_problem() -> MultiObjectiveProblem:
+    problem = MultiObjectiveProblem("m")
+    problem.binary_var("x")
+    problem.binary_var("y")
+    problem.add_objective(linear={"x": 1, "y": 2}, name="cost")
+    problem.add_objective(constant=1, quadratic={("x", "y"): 3}, sense="max", name="gain")
+    return problem
+
+
+def test_prettyprint_multi_objective_exact():
+    """Two objectives: one header per objective, one blank line before ``Subject to``."""
+    expected = "\n".join(
+        [
+            "Problem name: m",
+            "",
+            "Minimize",
+            "  x + 2*y  'cost'",
+            "Maximize",
+            "  3*x*y + 1  'gain'",
+            "",
+            "Subject to",
+            "  No constraints",
+            "",
+            "  Binary variables (2)",
+            "    x y",
+            "",
+        ]
+    )
+    assert _multi_objective_problem().prettyprint() == expected
+
+
+def test_prettyprint_multi_objective_zero_objectives_exact():
+    """Zero objectives: ``No objectives`` and a well-formed rest of the output."""
+    expected = "\n".join(
+        [
+            "Problem name: e",
+            "",
+            "  No objectives",
+            "",
+            "Subject to",
+            "  No constraints",
+            "",
+            "  No variables",
+            "",
+        ]
+    )
+    assert MultiObjectiveProblem("e").prettyprint() == expected
+
+
+def test_prettyprint_function_accepts_multi_objective_problem():
+    """The module-level ``prettyprint`` accepts a ``MultiObjectiveProblem``."""
+    problem = _multi_objective_problem()
+    assert prettyprint(problem) == problem.prettyprint()
+
+
+def test_prettyprint_multi_objective_has_no_triple_newline():
+    """No empty line is doubled anywhere in the multi-objective output."""
+    problem = _multi_objective_problem()
+    problem.linear_constraint({"x": 1}, "<=", 1, "c")
+    assert "\n\n\n" not in problem.prettyprint()
