@@ -15,13 +15,10 @@
 
 import logging
 
-from numpy import ndarray
 from qiskit.quantum_info import SparsePauliOp
-from scipy.sparse import spmatrix
 
 from .base_optimization_problem import (  # noqa: F401
     BaseOptimizationProblem,
-    CoeffLike,
     HigherOrderCoeffLike,
     LinearCoeffLike,
     OptimizationProblemStatus,
@@ -55,11 +52,9 @@ class OptimizationProblem(BaseOptimizationProblem):
     def minimize(
         self,
         constant: float = 0.0,
-        linear: ndarray | spmatrix | list[float] | dict[int | str, float] = None,
-        quadratic: (
-            ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
-        ) = None,
-        higher_order: CoeffLike | dict[int, CoeffLike] | None = None,
+        linear: LinearCoeffLike | None = None,
+        quadratic: QuadraticCoeffLike | None = None,
+        higher_order: HigherOrderCoeffLike | None = None,
         name: str = "",
     ) -> None:
         """Sets an objective to be minimized.
@@ -73,26 +68,21 @@ class OptimizationProblem(BaseOptimizationProblem):
             name: The name of the objective function. The default empty string leaves the
                 objective unnamed.
         """
-        if name:
-            self._check_name(name, "Objective")
-        self._objective = OptimizationObjective(
-            self,
+        self._set_objective_from_parts(
+            OptimizationObjective.Sense.MINIMIZE,
             constant=constant,
             linear=linear,
             quadratic=quadratic,
-            sense=OptimizationObjective.Sense.MINIMIZE,
-            higher_order=higher_order,  # type: ignore
+            higher_order=higher_order,
             name=name,
         )
 
     def maximize(
         self,
         constant: float = 0.0,
-        linear: ndarray | spmatrix | list[float] | dict[int | str, float] = None,
-        quadratic: (
-            ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
-        ) = None,
-        higher_order: CoeffLike | dict[int, CoeffLike] | None = None,
+        linear: LinearCoeffLike | None = None,
+        quadratic: QuadraticCoeffLike | None = None,
+        higher_order: HigherOrderCoeffLike | None = None,
         name: str = "",
     ) -> None:
         """Sets an objective to be maximized.
@@ -106,15 +96,12 @@ class OptimizationProblem(BaseOptimizationProblem):
             name: The name of the objective function. The default empty string leaves the
                 objective unnamed.
         """
-        if name:
-            self._check_name(name, "Objective")
-        self._objective = OptimizationObjective(
-            self,
+        self._set_objective_from_parts(
+            OptimizationObjective.Sense.MAXIMIZE,
             constant=constant,
             linear=linear,
             quadratic=quadratic,
-            sense=OptimizationObjective.Sense.MAXIMIZE,
-            higher_order=higher_order,  # type: ignore
+            higher_order=higher_order,
             name=name,
         )
 
@@ -236,11 +223,14 @@ class OptimizationProblem(BaseOptimizationProblem):
             higher_order: The coefficients of the higher-order part.
             name: The name of the objective. The default empty string leaves it unnamed.
         """
-        setter = self.minimize if sense == ObjSense.MINIMIZE else self.maximize
-        setter(
+        if name:
+            self._check_name(name, "Objective")
+        self._objective = OptimizationObjective(
+            self,
             constant=constant,
             linear=linear,
             quadratic=quadratic,
-            higher_order=higher_order,
+            sense=sense,
+            higher_order=higher_order,  # type: ignore[arg-type]
             name=name,
         )
