@@ -86,6 +86,11 @@ class LinearExpression(OptimizationProblemElement):
         self._representation = representation
         self.coefficients = coefficients
 
+    @property
+    def representation(self) -> Representation:
+        """Returns the internal storage representation of the linear expression."""
+        return self._representation
+
     def __getitem__(self, i: int | str) -> float:
         """Returns the i-th coefficient where i can be a variable name or index.
 
@@ -126,14 +131,14 @@ class LinearExpression(OptimizationProblemElement):
             dense = np.ascontiguousarray(coefficients, dtype=np.float64)
             if dense.ndim != 1 or dense.shape[0] != n:
                 raise OptimizationError(
-                    "The coefficient list for the linear expression must be one-dimensional and "
-                    "length must match the number of variables."
+                    "The coefficient array or list for the linear expression must be "
+                    "one-dimensional and length must match the number of variables."
                 )
         elif isinstance(coefficients, sparray | spmatrix):
             if coefficients.ndim != 1 or coefficients.shape[0] != n:
                 raise OptimizationError(
-                    "The coefficient numpy array for the linear expression must be a row "
-                    "vector with length matching the number of variables."
+                    "The sparse coefficient array for the linear expression must be "
+                    "one-dimensional with length matching the number of variables."
                 )
             dense = np.ascontiguousarray(coefficients.toarray().reshape(-1), dtype=np.float64)
         elif isinstance(coefficients, dict):
@@ -203,7 +208,11 @@ class LinearExpression(OptimizationProblemElement):
             items = ((k, float(v)) for k, v in self._coefficients.items())
         else:
             coo = self._coefficients.tocoo()
-            items = ((int(k), float(v)) for k, v in zip(coo.coords[0], coo.data, strict=True))
+            items = (
+                (int(k), float(v))
+                for k, v in zip(coo.coords[0], coo.data, strict=True)
+                if v != 0
+            )
 
         if use_name:
             return {self.optimization_problem.variables[k].name: v for k, v in items}

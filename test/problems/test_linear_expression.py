@@ -35,6 +35,13 @@ def MAKE_INSTANCE(coeffs, nvars=4, representation=Representation.DENSE):
     )
 
 
+# ---------- representation property ----------
+@pytest.mark.parametrize("representation", list(REPRESENTATION_TO_TYPE))
+def test_representation_property(representation):
+    expr = MAKE_INSTANCE([1.0, 0.0, -2.5, 3.0], representation=representation)
+    assert expr.representation is representation
+
+
 # ---------- happy path ----------
 @pytest.mark.parametrize("as_array", [list, np.array])
 @pytest.mark.parametrize("representation", list(REPRESENTATION_TO_TYPE))
@@ -138,7 +145,7 @@ def test_rejects_wrong_length_sparse():
     bad = dok_array((3,))
     with pytest.raises(OptimizationError) as e:
         MAKE_INSTANCE(bad, nvars=n)
-    assert "row vector" in str(e.value).lower()
+    assert "one-dimensional" in str(e.value).lower()
 
 
 def test_rejects_unsupported_type():
@@ -178,6 +185,13 @@ def test_to_dict_across_representations(representation):
     n = 4
     expr = MAKE_INSTANCE([1.0, 0.0, -2.5, 3.0], nvars=n, representation=representation)
     assert expr.to_dict() == {0: 1.0, 2: -2.5, 3: 3.0}
+
+
+def test_to_dict_excludes_explicit_zeros():
+    n = 4
+    expr = MAKE_INSTANCE([1.0, 2.0, 3.0, 4.0], nvars=n, representation=Representation.CSR)
+    expr[1] = 0.0
+    assert expr.to_dict() == {0: 1.0, 2: 3.0, 3: 4.0}
 
 
 def test_to_dict_use_name():
