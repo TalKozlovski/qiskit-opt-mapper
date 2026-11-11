@@ -15,10 +15,10 @@
 import numpy as np
 import pytest
 from qiskit.quantum_info import SparsePauliOp
-from qiskit_addon_opt_mapper import OptimizationError, OptimizationProblem
+from qiskit_addon_opt_mapper import MultiObjectiveProblem, OptimizationError, OptimizationProblem
 from qiskit_addon_opt_mapper.converters import EqualityToPenalty
 from qiskit_addon_opt_mapper.problems import Constraint
-from qiskit_addon_opt_mapper.translators import to_ising
+from qiskit_addon_opt_mapper.translators import to_ising, to_isings
 from qiskit_addon_opt_mapper.translators.ising import _objective_to_ising
 
 from ..optimization_test_case import OptimizationTestCase
@@ -299,3 +299,60 @@ def test_to_ising_spin_variables():
     op, offset = problem.to_ising()
     assert isinstance(op, SparsePauliOp)
     assert offset == 1.5
+
+
+@pytest.mark.parametrize("sense", ["minimize", "maximize"])
+def test_to_isings_single_objective_is_one_element_list(sense):
+    """``to_isings`` of an ``OptimizationProblem`` is a one-element list equal to ``to_ising``."""
+    problem = _make_problem(sense, "f0")
+    assert to_isings(problem) == [to_ising(problem)]
+
+
+def test_to_isings_multi_objective_order_and_sense():
+    """``to_isings`` returns one pair per objective, in objective order, with sense applied."""
+    problem = MultiObjectiveProblem("p")
+    problem.binary_var("x")
+    problem.binary_var("y")
+    problem.add_objective(constant=2, linear={"x": 1}, quadratic={("x", "y"): 1})
+    problem.add_objective(constant=2, linear={"x": 1}, quadratic={("x", "y"): 1}, sense="max")
+    (min_op, min_offset), (max_op, max_offset) = to_isings(problem)
+    assert max_op == -min_op
+    assert max_offset == -min_offset
+    assert (min_op, min_offset) == to_ising(_make_problem("minimize"))
+
+
+def test_to_isings_empty_multi_objective_problem():
+    """A problem without objectives gives an empty list."""
+    assert to_isings(MultiObjectiveProblem("p")) == []
+
+
+def test_to_isings_rejects_constraints_per_objective():
+    """The constraint guard is applied for every objective."""
+    problem = MultiObjectiveProblem("p")
+    problem.binary_var("x")
+    problem.add_objective(linear={"x": 1})
+    problem.linear_constraint({"x": 1}, "==", 1)
+    with pytest.raises(OptimizationError):
+        to_isings(problem)
+
+
+def test_to_isings_without_objectives_rejects_constraints():
+    """Zero-objective problems with constraints raise OptimizationError."""
+    problem = MultiObjectiveProblem("p")
+    problem.binary_var("x")
+    problem.linear_constraint({"x": 1}, "==", 1)
+    with pytest.raises(OptimizationError, match="There must be no constraint"):
+        to_isings(problem)
+
+
+def test_to_isings_without_objectives_rejects_continuous_or_integer_variables():
+    """Zero-objective problems with continuous/integer variables raise OptimizationError."""
+    problem_cont = MultiObjectiveProblem("p")
+    problem_cont.continuous_var(name="c")
+    with pytest.raises(OptimizationError, match="must contain either only binary variables"):
+        to_isings(problem_cont)
+
+    problem_int = MultiObjectiveProblem("p")
+    problem_int.integer_var(name="i")
+    with pytest.raises(OptimizationError, match="must contain either only binary variables"):
+        to_isings(problem_int)

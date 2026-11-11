@@ -29,13 +29,15 @@ Translators
    from_docplex_mp
    to_docplex_mp
    to_ising
+   to_isings
 """
 
 from .docplex_mp import from_docplex_mp, to_docplex_mp
-from .ising import to_ising
+from .ising import to_ising, to_isings
 
 __all__ = [
     "from_docplex_mp",
     "to_docplex_mp",
     "to_ising",
+    "to_isings",
 ]
