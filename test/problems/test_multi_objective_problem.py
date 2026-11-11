@@ -576,6 +576,38 @@ def test_substitute_zero_objectives():
     assert result.get_num_objectives() == 0
 
 
+def test_substitute_preserves_names_with_gaps(problem):
+    """Round-tripping keeps existing names instead of re-running default naming.
+
+    After ``f0`` is removed the remaining objectives are ``f1`` and ``f2``. Default naming
+    would give ``f0`` and ``f1`` again, so equality of names shows the original names are
+    passed through ``add_objective``.
+    """
+    problem.add_objective(linear={"x": 1})
+    problem.add_objective(linear={"x": 2})
+    problem.add_objective(linear={"x": 3}, sense="maximize")
+    problem.remove_objective("f0")
+
+    result = problem.substitute_variables(constants={"x": 1})
+
+    assert [o.name for o in result.objectives] == ["f1", "f2"]
+    assert result.objectives_index == {"f1": 0, "f2": 1}
+    assert [o.constant for o in result.objectives] == [2, 3]
+    assert [o.sense for o in result.objectives] == [ObjSense.MINIMIZE, ObjSense.MAXIMIZE]
+
+
+def test_substitute_preserves_explicit_and_default_names(problem):
+    """Explicit and auto-generated names both survive a substitution unchanged."""
+    problem.add_objective(linear={"x": 1}, name="cost")
+    problem.add_objective(linear={"x": 2})
+    problem.add_objective(linear={"x": 3}, name="f0")
+
+    result = problem.substitute_variables(constants={"x": 1})
+
+    assert [o.name for o in result.objectives] == ["cost", "f1", "f0"]
+    assert result.objectives_index == problem.objectives_index
+
+
 def test_invariant_12_objective_retained_as_constant_constraint_dropped():
     """Invariant 12: a vanished objective stays as a constant, a vanished constraint is dropped."""
     problem = MultiObjectiveProblem("m")
