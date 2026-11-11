@@ -85,29 +85,33 @@ def to_isings(optimization_problem: BaseOptimizationProblem) -> list[tuple[Spars
     """
     _validate_problem_for_ising(optimization_problem)
     return [
-        _objective_to_ising(optimization_problem, objective)
+        _objective_to_ising(optimization_problem, objective, validate=False)
         for objective in optimization_problem._iter_objectives()  # pylint: disable=protected-access
     ]
 
 
 def _objective_to_ising(
-    problem: BaseOptimizationProblem, objective: OptimizationObjective
+    problem: BaseOptimizationProblem, objective: OptimizationObjective, validate: bool = True
 ) -> tuple[SparsePauliOp, float]:
     """Return the Ising Hamiltonian of a single objective of a problem.
 
     Args:
         problem: The problem providing the variables and constraints.
         objective: The objective to be translated.
+        validate: Whether to validate the problem. Pass ``False`` only if the caller
+            has already called :func:`_validate_problem_for_ising` on ``problem``.
 
     Returns:
         A tuple (qubit_op, offset) comprising the qubit operator for the objective
         and offset for the constant value in the Ising Hamiltonian.
 
     Raises:
-        OptimizationError: If variables are neither only binary nor only spin.
-        OptimizationError: If constraints exist in the problem.
+        OptimizationError: If ``validate`` is true and variables are neither only binary
+            nor only spin.
+        OptimizationError: If ``validate`` is true and constraints exist in the problem.
     """
-    _validate_problem_for_ising(problem)
+    if validate:
+        _validate_problem_for_ising(problem)
 
     if problem.get_num_vars() == problem.get_num_binary_vars():
         # if all variables are binary variables
