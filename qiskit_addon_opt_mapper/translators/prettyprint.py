@@ -202,6 +202,34 @@ def _monomial_tuple_to_str(vars_tuple: tuple[str, ...]) -> str:
     return "*".join(parts)
 
 
+def _objective_block(
+    obj: OptimizationObjective,
+    wrap: int = 80,
+    *,
+    always_suffix: bool = False,
+) -> str:
+    """Format a single objective block with header and expression."""
+    if obj.name:
+        _check_name(obj.name, "Objective")
+        suffix = f" '{obj.name}'"
+    elif always_suffix:
+        suffix = " ''"
+    else:
+        suffix = ""
+
+    header = "Minimize" if obj.sense == OptimizationObjective.Sense.MINIMIZE else "Maximize"
+    expr = expr2str(
+        obj.constant,
+        obj.linear,
+        obj.quadratic,
+        obj.higher_order,
+        suffix=suffix,
+        wrap=wrap,
+        indent=2,
+    )
+    return f"{header}\n{expr}"
+
+
 def prettyprint(optimization_problem: BaseOptimizationProblem, wrap: int = 80) -> str:
     """Translate an optimization problem into a pretty-printed string (higher-order aware)."""
     with StringIO() as buf:
@@ -210,45 +238,14 @@ def prettyprint(optimization_problem: BaseOptimizationProblem, wrap: int = 80) -
 
         if not optimization_problem.is_multi_objective:
             obj = next(optimization_problem._iter_objectives())  # pylint: disable=protected-access
-            if obj.sense == OptimizationObjective.Sense.MINIMIZE:
-                buf.write("Minimize\n")
-            else:
-                buf.write("Maximize\n")
-
-            # --- Objective (support higher_orders / higher_order) ---
-            suffix = f" '{obj.name}'" if obj.name else ""
-
-            # prefer multiple blocks if available
-            buf.write(
-                expr2str(
-                    obj.constant,
-                    obj.linear,
-                    obj.quadratic,
-                    obj.higher_order,
-                    suffix=suffix,
-                    wrap=wrap,
-                    indent=2,
-                )
-            )
+            buf.write(_objective_block(obj, wrap=wrap))
         else:
             # Objectives are separated by a single newline; the last one has no trailing newline
             # so that the shared "\n\nSubject to" below leaves exactly one blank line.
-            objective_blocks = []
-            for obj in optimization_problem._iter_objectives():  # pylint: disable=protected-access
-                _check_name(obj.name, "Objective")
-                header = (
-                    "Minimize" if obj.sense == OptimizationObjective.Sense.MINIMIZE else "Maximize"
-                )
-                expr = expr2str(
-                    obj.constant,
-                    obj.linear,
-                    obj.quadratic,
-                    obj.higher_order,
-                    suffix=f" '{obj.name}'",
-                    wrap=wrap,
-                    indent=2,
-                )
-                objective_blocks.append(f"{header}\n{expr}")
+            objective_blocks = [
+                _objective_block(obj, wrap=wrap)
+                for obj in optimization_problem._iter_objectives()  # pylint: disable=protected-access
+            ]
             buf.write("\n".join(objective_blocks) if objective_blocks else "  No objectives")
 
         # --- Constraints header ---

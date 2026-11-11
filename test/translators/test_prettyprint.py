@@ -568,6 +568,22 @@ class TestPrettyprint(OptimizationTestCase):
             q_p.quadratic_constraint(name=name)
             _ = q_p.prettyprint()
 
+        with (
+            self.subTest("objective name - func"),
+            self.assertRaises(OptimizationError),
+        ):
+            q_p = OptimizationProblem()
+            q_p.minimize(name=name)
+            _ = prettyprint(q_p)
+
+        with (
+            self.subTest("objective name - meth"),
+            self.assertRaises(OptimizationError),
+        ):
+            q_p = OptimizationProblem()
+            q_p.minimize(name=name)
+            _ = q_p.prettyprint()
+
 
 class TestExpr2Str(OptimizationTestCase):
     """Test expr2str"""
