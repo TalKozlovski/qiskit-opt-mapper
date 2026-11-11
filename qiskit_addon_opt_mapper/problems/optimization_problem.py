@@ -64,12 +64,11 @@ class OptimizationProblem(BaseOptimizationProblem):
             constant: The constant part of the objective function.
             linear: The coefficients for the linear part of the objective function.
             quadratic: The coefficients for the quadratic part of the objective function.
-            higher_order: A single higher-order expression or a dictionary of {order: coeffs}
-                for multiple orders (k>=3).
+            higher_order: A dictionary of {order: coeffs} for multiple orders (k>=3).
             name: The name of the objective function. The default empty string leaves the
                 objective unnamed.
         """
-        self._set_objective_from_parts(
+        self._append_or_set_objective_from_parts(
             OptimizationObjective.Sense.MINIMIZE,
             constant=constant,
             linear=linear,
@@ -92,12 +91,11 @@ class OptimizationProblem(BaseOptimizationProblem):
             constant: The constant part of the objective function.
             linear: The coefficients for the linear part of the objective function.
             quadratic: The coefficients for the quadratic part of the objective function.
-            higher_order: A single higher-order expression or a dictionary of {order: coeffs}
-                for multiple orders (k>=3).
+            higher_order: A dictionary of {order: coeffs} for multiple orders (k>=3).
             name: The name of the objective function. The default empty string leaves the
                 objective unnamed.
         """
-        self._set_objective_from_parts(
+        self._append_or_set_objective_from_parts(
             OptimizationObjective.Sense.MAXIMIZE,
             constant=constant,
             linear=linear,
@@ -167,7 +165,7 @@ class OptimizationProblem(BaseOptimizationProblem):
         """
         return self._objective.render()
 
-    def _set_objective_from_parts(
+    def _append_or_set_objective_from_parts(
         self,
         sense: ObjSense,
         *,
@@ -195,6 +193,6 @@ class OptimizationProblem(BaseOptimizationProblem):
             linear=linear,
             quadratic=quadratic,
             sense=sense,
-            higher_order=higher_order,  # type: ignore[arg-type]
+            higher_order=higher_order,
             name=name,
         )

@@ -272,6 +272,26 @@ def test_get_objective_indexes_from_numpy_array(problem):
     assert [problem.get_objective(k).name for k in order] == ["c", "a"]
 
 
+def test_get_objective_negative_index(problem):
+    """Negative integer indices follow Python sequence indexing."""
+    first = problem.add_objective(name="a")
+    second = problem.add_objective(name="b")
+    assert problem.get_objective(-1) is second
+    assert problem.get_objective(-2) is first
+    with pytest.raises(IndexError):
+        problem.get_objective(-3)
+
+
+def test_remove_objective_negative_index(problem):
+    """Negative integer indices in remove_objective follow Python sequence indexing."""
+    problem.add_objective(name="a")
+    problem.add_objective(name="b")
+    problem.add_objective(name="c")
+    problem.remove_objective(-1)
+    assert [obj.name for obj in problem.objectives] == ["a", "b"]
+    assert problem.objectives_index == {"a": 0, "b": 1}
+
+
 def test_remove_objective_accepts_numpy_integer_index(problem):
     """``remove_objective`` also treats a NumPy integer as an index."""
     for name in ("a", "b", "c"):

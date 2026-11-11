@@ -43,7 +43,7 @@ class _MissingStrHook(BaseOptimizationProblem):
     def _objectives_repr(self) -> str:
         return ""
 
-    def _set_objective_from_parts(self, sense, **kwargs) -> None:
+    def _append_or_set_objective_from_parts(self, sense, **kwargs) -> None:
         pass
 
 
@@ -91,7 +91,7 @@ def test_element_rejects_non_problem_parent():
 
 
 class _MissingSetObjectiveHook(BaseOptimizationProblem):
-    """Subclass that implements every hook except ``_set_objective_from_parts``."""
+    """Subclass that implements every hook except ``_append_or_set_objective_from_parts``."""
 
     def _reset_objectives(self) -> None:
         pass
@@ -125,7 +125,7 @@ class _MissingIsMultiObjectiveHook(BaseOptimizationProblem):
     def _objectives_str(self) -> str:
         return ""
 
-    def _set_objective_from_parts(self, sense, **kwargs) -> None:
+    def _append_or_set_objective_from_parts(self, sense, **kwargs) -> None:
         pass
 
 
@@ -145,12 +145,12 @@ class _MissingIterObjectivesHook(BaseOptimizationProblem):
     def _objectives_str(self) -> str:
         return ""
 
-    def _set_objective_from_parts(self, sense, **kwargs) -> None:
+    def _append_or_set_objective_from_parts(self, sense, **kwargs) -> None:
         pass
 
 
 def test_missing_set_objective_hook_is_abstract():
-    """``_set_objective_from_parts`` is an abstract hook."""
+    """``_append_or_set_objective_from_parts`` is an abstract hook."""
     with pytest.raises(TypeError, match="abstract"):
         _MissingSetObjectiveHook("p")
 
@@ -184,11 +184,11 @@ def test_new_empty_preserves_class_and_name():
 @pytest.mark.parametrize("sense", [ObjSense.MINIMIZE, ObjSense.MAXIMIZE])
 @pytest.mark.parametrize("name", ["", "f0"])
 def test_set_objective_from_parts(sense, name):
-    """``_set_objective_from_parts`` forwards sense, all parts and the name."""
+    """``_append_or_set_objective_from_parts`` forwards sense, all parts and the name."""
     problem = OptimizationProblem("p")
     problem.binary_var("x")
     problem.binary_var("y")
-    problem._set_objective_from_parts(
+    problem._append_or_set_objective_from_parts(
         sense,
         constant=3.0,
         linear={"x": 1},

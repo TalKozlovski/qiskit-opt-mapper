@@ -46,10 +46,7 @@ Note:
    OptimizationObjective
 """
 
-from .base_optimization_problem import (  # noqa: F401
-    BaseOptimizationProblem,
-    OptimizationProblemStatus,
-)
+from .base_optimization_problem import BaseOptimizationProblem
 from .constraint import Constraint
 from .higher_order_constraint import HigherOrderConstraint
 from .higher_order_expression import HigherOrderExpression

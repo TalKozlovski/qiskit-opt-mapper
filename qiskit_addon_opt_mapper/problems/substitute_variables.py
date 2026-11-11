@@ -15,6 +15,7 @@
 import logging
 from dataclasses import dataclass
 from math import isclose
+from typing import TypeVar
 
 from ..converters.util import (
     Monomial,
@@ -28,10 +29,12 @@ from ..converters.util import (
 )
 from ..exceptions import OptimizationError
 from ..infinity import INFINITY
-from .base_optimization_problem import _T, BaseOptimizationProblem
+from .base_optimization_problem import BaseOptimizationProblem
 from .constraint import ConstraintSense
 from .linear_expression import LinearExpression
 from .quadratic_expression import QuadraticExpression
+
+_T = TypeVar("_T", bound=BaseOptimizationProblem)
 
 logger = logging.getLogger(__name__)
 
@@ -285,7 +288,7 @@ class _SubstituteVariables:
                 optimization_problem=self._dst, coefficients=quad if quad else {}
             )
 
-            self._dst._set_objective_from_parts(
+            self._dst._append_or_set_objective_from_parts(
                 obj.sense,
                 constant=constant,
                 linear=lin_expr.coefficients,

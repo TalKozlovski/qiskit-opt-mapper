@@ -43,7 +43,7 @@ LinearCoeffLike: TypeAlias = ndarray | spmatrix | list[float] | dict[int | str, 
 QuadraticCoeffLike: TypeAlias = (
     ndarray | spmatrix | list[list[float]] | dict[tuple[int | str, int | str], float]
 )
-HigherOrderCoeffLike: TypeAlias = CoeffLike | dict[int, CoeffLike]
+HigherOrderCoeffLike: TypeAlias = dict[int, CoeffLike]
 
 _T = TypeVar("_T", bound="BaseOptimizationProblem")
 
@@ -68,7 +68,7 @@ class BaseOptimizationProblem(ABC):
     Subclasses must implement six hooks: ``_reset_objectives`` (called by ``__init__`` and
     ``clear``, before any subclass ``__init__`` code runs), ``is_multi_objective``,
     ``_iter_objectives``, ``_objectives_repr``, ``_objectives_str`` and
-    ``_set_objective_from_parts``. Objective state must be stored in instance attributes,
+    ``_append_or_set_objective_from_parts``. Objective state must be stored in instance attributes,
     because ``_copy_from`` copies every attribute of the source problem.
     """
 
@@ -194,7 +194,7 @@ class BaseOptimizationProblem(ABC):
         """
 
     @abstractmethod
-    def _set_objective_from_parts(
+    def _append_or_set_objective_from_parts(
         self,
         sense: ObjSense,
         *,
@@ -204,7 +204,10 @@ class BaseOptimizationProblem(ABC):
         higher_order: HigherOrderCoeffLike | None = None,
         name: str = "",
     ) -> None:
-        """Sets the objective of this problem from its already-assembled parts.
+        """Adds or sets an objective on this problem from its already-assembled parts.
+
+        Subclasses with a single objective replace their objective, while multi-objective
+        subclasses append to their collection of objectives.
 
         Args:
             sense: The sense of the objective.
@@ -212,7 +215,7 @@ class BaseOptimizationProblem(ABC):
             linear: The coefficients of the linear part.
             quadratic: The coefficients of the quadratic part.
             higher_order: The coefficients of the higher-order part.
-            name: The name of the objective. The default empty string leaves it unnamed.
+            name: The name of the objective.
         """
 
     def _new_empty(self: _T) -> _T:

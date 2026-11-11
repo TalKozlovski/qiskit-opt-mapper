@@ -79,8 +79,7 @@ class MultiObjectiveProblem(BaseOptimizationProblem):
             constant: The constant part of the objective function.
             linear: The coefficients for the linear part of the objective function.
             quadratic: The coefficients for the quadratic part of the objective function.
-            higher_order: A single higher-order expression or a dictionary of {order: coeffs}
-                for multiple orders (k>=3).
+            higher_order: A dictionary of {order: coeffs} for multiple orders (k>=3).
             sense: The sense of the objective function,
 
               - ``min`` and ``minimize`` denote 'minimize'.
@@ -99,12 +98,12 @@ class MultiObjectiveProblem(BaseOptimizationProblem):
             OptimizationError: if the objective name already exists or the sense is not valid.
         """
         if name:
-            if name in self.objectives_index:
+            if name in self._objectives_index:
                 raise OptimizationError(f"Objective name already exists: {name}")
             self._check_name(name, "Objective")
         else:
             k = self.get_num_objectives()
-            while f"f{k}" in self.objectives_index:
+            while f"f{k}" in self._objectives_index:
                 k += 1
             name = f"f{k}"
         objective = OptimizationObjective(
@@ -112,28 +111,28 @@ class MultiObjectiveProblem(BaseOptimizationProblem):
             constant,
             {} if linear is None else linear,
             {} if quadratic is None else quadratic,
-            {} if higher_order is None else higher_order,  # type: ignore[arg-type]
+            {} if higher_order is None else higher_order,
             ObjSense.convert(sense),
             name,
         )
-        self.objectives_index[name] = len(self.objectives)
-        self.objectives.append(objective)
+        self._objectives_index[name] = len(self._objectives)
+        self._objectives.append(objective)
         return objective
 
     def get_objective(self, i: int | str) -> OptimizationObjective:
         """Returns an objective for a given name or index.
 
         Args:
-            i: the index or name of the objective. Any integer type that supports ``__index__``,
-                such as a NumPy integer, is accepted as an index.
-
+            i: The index or name of the objective. Negative indices follow standard Python
+                sequence indexing (e.g., ``-1`` returns the last objective). Any integer type
+                that supports ``__index__``, such as a NumPy integer, is accepted as an index.
 
         Returns:
             The corresponding objective.
 
         Raises:
-            IndexError: if the index is out of the list size
-            KeyError: if the name does not exist
+            IndexError: If the index is out of range.
+            KeyError: If the name does not exist.
         """
         if isinstance(i, str):
             i = self._objectives_index[i]
@@ -151,11 +150,12 @@ class MultiObjectiveProblem(BaseOptimizationProblem):
         """Remove an objective.
 
         Args:
-            i: an index or a name of an objective
+            i: An index or name of an objective. Negative indices follow standard Python
+                sequence indexing (e.g., ``-1`` removes the last objective).
 
         Raises:
-            KeyError: if name does not exist
-            IndexError: if index is out of range
+            KeyError: If name does not exist.
+            IndexError: If index is out of range.
         """
         if isinstance(i, str):
             i = self._objectives_index[i]
@@ -177,7 +177,7 @@ class MultiObjectiveProblem(BaseOptimizationProblem):
             objective.
 
         Raises:
-            OptimizationError: If a variable type is not binary.
+            OptimizationError: If variables are neither only binary nor only spin.
             OptimizationError: If constraints exist in the problem.
         """
         # pylint: disable=cyclic-import
@@ -213,7 +213,8 @@ class MultiObjectiveProblem(BaseOptimizationProblem):
         Returns:
             The number of objectives, so that the representation stays short.
         """
-        return f"{self.get_num_objectives()} objectives"
+        n = self.get_num_objectives()
+        return f"{n} objective" if n == 1 else f"{n} objectives"
 
     def _objectives_str(self) -> str:
         """Renders the objective fragment of ``__str__``.
@@ -221,9 +222,11 @@ class MultiObjectiveProblem(BaseOptimizationProblem):
         Returns:
             The renderings of all objectives, separated by ``"; "``.
         """
+        if not self._objectives:
+            return "no objectives"
         return "; ".join(obj.render() for obj in self._objectives)
 
-    def _set_objective_from_parts(
+    def _append_or_set_objective_from_parts(
         self,
         sense: ObjSense,
         *,
