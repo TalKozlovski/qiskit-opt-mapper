@@ -204,14 +204,14 @@ def from_gurobipy(model: Model) -> OptimizationProblem:
 
     # Retrieve the objective
     objective = model.getObjective()
-    has_quadratic_objective = False
 
     # Retrieve the linear part in case it is a quadratic objective
     if isinstance(objective, gp.QuadExpr):
         linear_part = objective.getLinExpr()
-        has_quadratic_objective = True
-    else:
+    elif isinstance(objective, gp.LinExpr):
         linear_part = objective
+    else:
+        raise OptimizationError(f"Unsupported objective type: {type(objective)}")
 
     # Get the constant
     constant = linear_part.getConstant()
@@ -223,10 +223,10 @@ def from_gurobipy(model: Model) -> OptimizationProblem:
 
     # get quadratic part of objective
     quadratic = {}
-    if has_quadratic_objective:
+    if isinstance(objective, gp.QuadExpr):
         for i in range(objective.size()):
-            var1 = var_names[cast(QuadExpr, objective).getVar1(i)]
-            var2 = var_names[cast(QuadExpr, objective).getVar2(i)]
+            var1 = var_names[objective.getVar1(i)]
+            var2 = var_names[objective.getVar2(i)]
             coeff = objective.getCoeff(i)
             quadratic[var1, var2] = coeff
 
