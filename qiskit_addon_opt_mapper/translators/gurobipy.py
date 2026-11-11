@@ -206,7 +206,9 @@ def from_gurobipy(model: Model) -> OptimizationProblem:
     objective = model.getObjective()
 
     # Retrieve the linear part in case it is a quadratic objective
+    quad_objective: QuadExpr | None
     if isinstance(objective, gp.QuadExpr):
+        quad_objective = objective
         linear_part = objective.getLinExpr()
     elif isinstance(objective, gp.LinExpr):
         linear_part = objective
