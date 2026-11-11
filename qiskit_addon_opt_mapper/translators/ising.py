@@ -38,11 +38,30 @@ def to_ising(optimization_problem: OptimizationProblem) -> tuple[SparsePauliOp, 
         and offset for the constant value in the Ising Hamiltonian.
 
     Raises:
-        OptimizationError: If an integer variable or a continuous variable exists
-            in the problem.
+        OptimizationError: If variables are neither only binary nor only spin.
         OptimizationError: If constraints exist in the problem.
     """
     return _objective_to_ising(optimization_problem, optimization_problem.objective)
+
+
+def _validate_problem_for_ising(problem: BaseOptimizationProblem) -> None:
+    """Validate that problem has no constraints and contains only binary or spin variables."""
+    if problem.linear_constraints or problem.quadratic_constraints:
+        raise OptimizationError(
+            "There must be no constraint in the problem. "
+            "You can use `OptimizationProblemToQubo` converter "
+            "to convert constraints to penalty terms of the objective function."
+        )
+
+    num_vars = problem.get_num_vars()
+    if not (num_vars == problem.get_num_binary_vars() or num_vars == problem.get_num_spin_vars()):
+        raise OptimizationError(
+            "The problem must contain either only binary variables or only spin variables. "
+            "You can use `OptimizationProblemToHubo` converter "
+            "to convert integer variables to binary variables. "
+            "And you can use `OptimizationProblemToQubo` converter "
+            "to convert continuous variables to binary variables."
+        )
 
 
 def to_isings(optimization_problem: BaseOptimizationProblem) -> list[tuple[SparsePauliOp, float]]:
@@ -61,10 +80,10 @@ def to_isings(optimization_problem: BaseOptimizationProblem) -> list[tuple[Spars
         tuple.
 
     Raises:
-        OptimizationError: If an integer variable or a continuous variable exists
-            in the problem.
+        OptimizationError: If variables are neither only binary nor only spin.
         OptimizationError: If constraints exist in the problem.
     """
+    _validate_problem_for_ising(optimization_problem)
     return [
         _objective_to_ising(optimization_problem, objective)
         for objective in optimization_problem._iter_objectives()  # pylint: disable=protected-access
@@ -85,17 +104,10 @@ def _objective_to_ising(
         and offset for the constant value in the Ising Hamiltonian.
 
     Raises:
-        OptimizationError: If an integer variable or a continuous variable exists
-            in the problem.
+        OptimizationError: If variables are neither only binary nor only spin.
         OptimizationError: If constraints exist in the problem.
     """
-    # if constraints exist, raise an error
-    if problem.linear_constraints or problem.quadratic_constraints:
-        raise OptimizationError(
-            "There must be no constraint in the problem. "
-            "You can use `OptimizationProblemToQubo` converter "
-            "to convert constraints to penalty terms of the objective function."
-        )
+    _validate_problem_for_ising(problem)
 
     if problem.get_num_vars() == problem.get_num_binary_vars():
         # if all variables are binary variables

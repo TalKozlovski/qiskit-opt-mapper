@@ -336,9 +336,23 @@ def test_to_isings_rejects_constraints_per_objective():
         to_isings(problem)
 
 
-def test_to_isings_without_objectives_ignores_constraints():
-    """With no objective there is nothing to translate, so the guard is never reached."""
+def test_to_isings_without_objectives_rejects_constraints():
+    """Zero-objective problems with constraints raise OptimizationError."""
     problem = MultiObjectiveProblem("p")
     problem.binary_var("x")
     problem.linear_constraint({"x": 1}, "==", 1)
-    assert to_isings(problem) == []
+    with pytest.raises(OptimizationError, match="There must be no constraint"):
+        to_isings(problem)
+
+
+def test_to_isings_without_objectives_rejects_continuous_or_integer_variables():
+    """Zero-objective problems with continuous/integer variables raise OptimizationError."""
+    problem_cont = MultiObjectiveProblem("p")
+    problem_cont.continuous_var(name="c")
+    with pytest.raises(OptimizationError, match="must contain either only binary variables"):
+        to_isings(problem_cont)
+
+    problem_int = MultiObjectiveProblem("p")
+    problem_int.integer_var(name="i")
+    with pytest.raises(OptimizationError, match="must contain either only binary variables"):
+        to_isings(problem_int)
