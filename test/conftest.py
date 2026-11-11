@@ -11,12 +11,14 @@
 # that they have been altered from the originals.
 """Shared pytest configuration."""
 
+from collections.abc import Iterator
+
 import pytest
 from qiskit_addon_opt_mapper.problems import optimization_objective
 
 
 @pytest.fixture(autouse=True)
-def _restore_optimization_objective_module():
+def _restore_optimization_objective_module() -> Iterator[None]:
     """Undo ``importlib.reload`` of ``optimization_objective`` after every test.
 
     A reload rebinds ``ObjSense`` and ``OptimizationObjective`` in that module to new classes
